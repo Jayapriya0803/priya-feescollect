@@ -158,7 +158,10 @@ function defaults(name) { return {settings: {inst: name || 'என் நிற�
 // ---------- calculation ----------
 // A student is in a month from the month they joined, until (not including) the month they left.
 const activeIn = (st, ym) => !st.join || st.join <= ym ? !(st.left && ym >= st.left) : false;
-const className = (S, id) => { const c = S.settings.classes.find(c => c.id === id); return c ? (c.name || '(no name)') : 'No class'; };
+const className = (S, id) => { const c = S.settings.classes.find(c => c.id === id); return c ? (c.name || '(no name)') + (c.at ? ' @ ' + c.at : '') : 'No class'; };
+// A class taken at another school: all its messages go to the school's phone (student name is in the message).
+const outside = (S, id) => { const c = S.settings.classes.find(c => c.id === id); return c && c.at ? c : null; };
+const phoneOf = st => { const c = outside(S, st.cls); return c ? c.atPhone : st.phone; };
 // Walks the months in order. Fee: typed in that month, else the student's fee from their previous month
 // (so only the student's first month needs the fee typed by hand). Balance carries to the next month.
 function calc(S) {
@@ -337,6 +340,7 @@ function renderReport() {
   // 4. who still owes (latest balance) with WhatsApp reminder
   const owe = st.students.filter(s => visibleClass(s) && !s.left).map(s => { let pend = null; for (let j = all.length - 1; j >= 0; j--) if (all[j][s.id]) { pend = all[j][s.id].close; break; } return {s, pend: pend === null ? num(s.old) : pend}; }).filter(x => x.pend > 0);
   h += `<div class="card"><h2>⏳ நிலுவை பட்டியல் <small>/ Pending fees list (${owe.length}) — ${rs(owe.reduce((t, x) => t + x.pend, 0))}</small></h2>
+    ${outClasses().filter(c => owe.some(x => x.s.cls === c.id)).map(c => `<p class="noprint" style="margin:6px 0"><button class="btn ghost sm" data-act="pendcls" data-id="${c.id}">📲 🏫 ${esc(c.name)} @ ${esc(c.at)} — send pending list to school</button></p>`).join('')}
     ${owe.length ? `<div class="scroll"><table><tbody>${owe.map(({s, pend}) => `<tr><td class="l"><button class="pbtn" data-act="stu" data-id="${s.id}">${esc(s.name)}</button> <span class="mute" style="font-size:12px">${esc(className(S, s.cls))}</span></td><td class="warn"><b>${rs(pend)}</b></td>
       <td class="noprint" style="text-align:center"><button class="btn ghost sm" data-act="remind" data-id="${s.id}">📲 Remind<br>நினைவூட்டு</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="ok">✅ எல்லோரும் கட்டிவிட்டனர் / Everyone has paid.</p>'}</div>`;
   // 5. attendance per month for the year
@@ -387,7 +391,7 @@ function remindText(S, st) {
     `நிலுவை தொகை / Pending amount: *${rs(Math.max(0, due))}*`, '', 'தயவுசெய்து விரைவில் செலுத்தவும். / Kindly pay at the earliest.', 'நன்றி / Thank you 🙏'].join('\n');
 }
 function attText(S, st, d, p) {
-  return [`*${S.settings.inst}*`, `வருகை / Attendance — ${dmy(d)}`, '', p
+  return [`*${S.settings.inst}*`, className(S, st.cls), `வருகை / Attendance — ${dmy(d)}`, '', p
     ? `${st.name} இன்று வகுப்புக்கு வந்தார் ✅\n${st.name} was present in class today.`
     : `${st.name} இன்று வகுப்புக்கு வரவில்லை ❌\n${st.name} was absent from class today.`, '', 'நன்றி / Thank you 🙏'].join('\n');
 }
@@ -395,6 +399,17 @@ function noteText(S, st, n) { return [`*${S.settings.inst}*`, `மாணவர�
 // Attendance of one student in a month: present / absent days marked.
 function attMonth(S, id, ym) { let p = 0, a = 0; Object.keys(S.att || {}).forEach(d => { if (d.slice(0, 7) !== ym) return; const v = S.att[d][id]; if (v === 1) p++; else if (v === 0) a++; }); return {p, a}; }
 const sendWa = (phone, text) => window.open(waLink(phone, text), '_blank');
+const outClasses = () => S.settings.classes.filter(c => c.at && (!cls || cls === c.id));
+function attClassText(c, d) {
+  const day = (S.att || {})[d] || {}, L = S.settings.students.filter(s => s.cls === c.id && activeIn(s, d.slice(0, 7)));
+  const P = L.filter(s => day[s.id] === 1).map(s => s.name), A = L.filter(s => day[s.id] === 0).map(s => s.name);
+  return [`*${S.settings.inst}*`, `${c.name} @ ${c.at}`, `வருகை / Attendance — ${dmy(d)}`, '',
+    `✅ வந்தவர் / Present (${P.length}): ${P.join(', ') || '-'}`, `❌ வராதவர் / Absent (${A.length}): ${A.join(', ') || '-'}`, '', 'நன்றி / Thank you 🙏'].join('\n');
+}
+function pendClassText(c) {
+  const all = calc(S), L = S.settings.students.filter(s => s.cls === c.id && !s.left).map(s => { let p = null; for (let j = all.length - 1; j >= 0; j--) if (all[j][s.id]) { p = all[j][s.id].close; break; } return {s, p: p === null ? num(s.old) : p}; }).filter(x => x.p > 0);
+  return [`*${S.settings.inst}*`, `${c.name} @ ${c.at}`, 'கட்டண நிலுவை / Pending fees', '', ...L.map((x, i) => `${i + 1}. ${x.s.name} — ${rs(x.p)}`), '', `மொத்தம் / Total: *${rs(L.reduce((t, x) => t + x.p, 0))}*`, '', 'தயவுசெய்து செலுத்தவும் / Kindly pay. நன்றி 🙏'].join('\n');
+}
 
 // ---------- 📅 attendance ----------
 function renderAtt() {
@@ -408,6 +423,8 @@ function renderAtt() {
     <div class="totals"><div><b class="ok">${p}</b><span>வந்தவர் / Present</span></div><div><b class="warn">${a}</b><span>வராதவர் / Absent</span></div>
       <div><b>${list.length - p - a}</b><span>குறிக்கவில்லை / Not marked</span></div><div><b>${list.length}</b><span>மொத்தம் / Total</span></div></div></div>${classChips()}`;
   if (!list.length) { app.innerHTML = h + `<div class="card"><p>மாணவர் இல்லை / No students. <button class="btn ghost sm" data-view="students">👥 மாணவர் சேர் / Add</button></p></div>`; return; }
+  const oc = outClasses().filter(c => list.some(s => s.cls === c.id));
+  if (oc.length) h += `<div class="card noprint"><h2>🏫 பள்ளிக்கு அனுப்பு <small>/ Send to school (one message)</small></h2>${oc.map(c => `<p style="margin:6px 0"><button class="btn ghost sm" data-act="attcls" data-id="${c.id}">📲 ${esc(c.name)} @ ${esc(c.at)} — today's list</button></p>`).join('')}</div>`;
   h += `<div class="row noprint" style="margin-bottom:10px"><button class="btn ghost sm" data-act="allp">✅ மீதி அனைவரும் வந்தனர் / Mark rest present</button></div>
     <p class="hint">P = வந்தார் / Present · A = வரவில்லை / Absent · 📲 = பெற்றோருக்கு WhatsApp / message parent</p>`;
   h += list.map(s => { const v = day[s.id];
@@ -432,7 +449,7 @@ function renderStudent() {
     <div class="row noprint" style="justify-content:space-between"><button class="btn ghost sm" data-act="back">← திரும்ப / Back</button>
       <label>மாணவர் / Student <select data-act="pickstu">${S.settings.students.map(s => `<option value="${s.id}" ${s.id === st.id ? 'selected' : ''}>${esc(s.name)} — ${esc(className(S, s.cls))}</option>`).join('')}</select></label></div>
     <h2 style="margin-top:12px">${esc(st.name)} <small>· ${esc(className(S, st.cls))}</small></h2>
-    <p class="mute" style="margin-top:0">${st.phone ? '📱 ' + esc(st.phone) + ' · ' : ''}சேர்ந்தது / Joined: ${st.join ? mLabel(st.join) : '-'}${st.left ? ' · நின்றது / Left: ' + mLabel(st.left) + (st.leftNote ? ' (' + esc(st.leftNote) + ')' : '') : ''}${num(st.old) ? ' · முன் நிலுவை / Old pending: ' + rs(num(st.old)) : ''}</p>
+    <p class="mute" style="margin-top:0">${phoneOf(st) ? '📱 ' + esc(phoneOf(st)) + (outside(S, st.cls) ? ' (school)' : '') + ' · ' : ''}சேர்ந்தது / Joined: ${st.join ? mLabel(st.join) : '-'}${st.left ? ' · நின்றது / Left: ' + mLabel(st.left) + (st.leftNote ? ' (' + esc(st.leftNote) + ')' : '') : ''}${num(st.old) ? ' · முன் நிலுவை / Old pending: ' + rs(num(st.old)) : ''}</p>
     <div class="totals"><div><b>${rs(tp)}</b><span>மொத்தம் கட்டியது / Total paid</span></div><div><b>${rs(tf)}</b><span>மொத்த கட்டணம் / Total fees</span></div>
       <div><b class="${bal > 0 ? 'warn' : 'ok'}">${bal > 0 ? rs(bal) : bal < 0 ? '+' + rs(-bal) : '✓'}</b><span>நிலுவை / Pending now</span></div><div><b>${ks.filter(x => x.r.paid).length} / ${ks.length}</b><span>கட்டிய மாதம் / Months paid</span></div></div>
     <h3>மாத வாரியாக / Month-wise</h3>
@@ -443,7 +460,7 @@ function renderStudent() {
     <label>மாதம் / Month <select data-act="slipm">${ks.map(({m}) => `<option value="${m.ym}" ${m.ym === slipYm ? 'selected' : ''}>${mLabel(m.ym)}</option>`).join('')}</select></label>
     <button class="btn" data-act="wa">📲 WhatsApp-ல் அனுப்பு / Send</button>${navigator.share ? '<button class="btn ghost" data-act="share">↗ Share</button>' : ''}
     <button class="btn ghost" data-act="print">🖨 Print</button></div>
-    ${st.phone ? '' : '<p class="hint" style="margin-top:8px">Phone எண் இல்லை — மாணவர் பக்கத்தில் சேர்க்கவும் · No phone number: add it in Students.</p>'}</div>` : ''}
+    ${phoneOf(st) ? '' : '<p class="hint" style="margin-top:8px">Phone எண் இல்லை — மாணவர் பக்கத்தில் சேர்க்கவும் · No phone number: add it in Students.</p>'}</div>` : ''}
   ${bal > 0 ? `<div class="card noprint"><h2>⏳ நிலுவை நினைவூட்டல் <small>/ Fee reminder</small></h2><p>நிலுவை / Pending: <b class="warn">${rs(bal)}</b></p><button class="btn" data-act="remind" data-id="${st.id}">📲 பெற்றோருக்கு அனுப்பு / Send to parent</button></div>` : ''}
   ${attCard(st)}
   <div class="card"><h2>📝 குறிப்புகள் <small>/ Notes about the student</small></h2>
@@ -472,7 +489,18 @@ function newClassForm() {
     <label id="nc-otherw" hidden>Name <input id="nc-other" placeholder="Type class name"></label>
     <label style="flex:1 1 220px">Batch / Time (optional) <input id="nc-batch" list="nc-times" placeholder="e.g. Morning, Evening, 6 PM, 10 AM"></label>
     <datalist id="nc-times">${['Morning', 'Evening', 'Weekend (Sat-Sun)', '6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '6 PM - 7 PM', '10 AM - 11 AM'].map(x => `<option value="${x}">`).join('')}</datalist>
-  </div><p class="hint" style="margin:6px 0 0">Example: <b>Morning</b> · <b>Evening</b> · <b>6 PM</b> · <b>10 AM - 11 AM</b> · <b>Weekend (Sat-Sun)</b> — same class at 2 timings? Add it twice with different times.</p><p><button class="btn" data-act="addcls">+ சேர் / Add class</button> <span id="nc-msg" class="warn"></span></p>`;
+  </div>
+  <label style="flex-direction:row;align-items:center;gap:8px;margin-top:12px;color:var(--ink);font-size:15px"><input type="checkbox" id="nc-out" data-act="nc" style="width:22px;height:22px"> 🏫 Class at another school / institution</label>
+  <div class="row" id="nc-outw" hidden style="margin-top:6px">
+    <label style="flex:1 1 220px">School / institution name <input id="nc-at" placeholder="e.g. St. Mary's School"></label>
+    <label>School phone / WhatsApp <input id="nc-atph" inputmode="tel" placeholder="e.g. 98765 43210"></label>
+  </div><p class="hint" id="nc-outh" hidden style="margin:6px 0 0">All messages for this class go to the school's number, with the student's name in the message.</p>
+  <p class="hint" style="margin:6px 0 0">Example: <b>Morning</b> · <b>Evening</b> · <b>6 PM</b> · <b>10 AM - 11 AM</b> · <b>Weekend (Sat-Sun)</b> — same class at 2 timings? Add it twice with different times.</p><p><button class="btn" data-act="addcls">+ சேர் / Add class</button> <span id="nc-msg" class="warn"></span></p>`;
+}
+function nsToggle() {
+  const sel = document.getElementById('ns-cls'); if (!sel) return;
+  const o = !!outside(S, sel.value);
+  document.getElementById('ns-phw').hidden = o; document.getElementById('ns-phs').hidden = !o;
 }
 function ncToggle() {
   ncType = document.getElementById('nc-type').value;
@@ -481,6 +509,8 @@ function ncToggle() {
   document.querySelectorAll('#ncform .nc-o').forEach(e => { e.hidden = t; });
   const other = t ? (document.getElementById('nc-std').value === 'Other' || document.getElementById('nc-sub').value === 'Other') : document.getElementById('nc-act').value === 'Other';
   document.getElementById('nc-otherw').hidden = !other;
+  const o = document.getElementById('nc-out').checked;
+  document.getElementById('nc-outw').hidden = !o; document.getElementById('nc-outh').hidden = !o;
 }
 function ncName() {
   const v = id => document.getElementById(id).value, other = document.getElementById('nc-other').value.trim();
@@ -502,8 +532,9 @@ function renderStudents() {
     <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label></div>
   <div class="card"><h2>வகுப்பு / பிரிவு <small>/ Classes &amp; batches (${C.length})</small></h2>
     ${C.length ? `<div class="clist">${C.map(c => editCls === c.id
-      ? `<div class="crow"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" placeholder="Class name" style="flex:1 1 160px;min-width:0"><button class="btn sm" data-act="clsdone">✓ Done</button><button class="btn ghost sm" data-act="clscancel">✕ Cancel</button><button class="linkbtn" data-act="delcls" data-id="${c.id}">🗑 Delete</button></div>`
-      : `<div class="crow"><span class="cn">📘 ${esc(c.name) || '<span class="mute">(no name)</span>'}</span><span class="tag">${cnt(c.id)} students</span>
+      ? `<div class="crow"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" placeholder="Class name" style="flex:1 1 160px;min-width:0"><button class="btn sm" data-act="clsdone">✓ Done</button><button class="btn ghost sm" data-act="clscancel">✕ Cancel</button><button class="linkbtn" data-act="delcls" data-id="${c.id}">🗑 Delete</button>
+        ${c.at ? `<label style="flex:1 1 200px">🏫 School name <input data-c="at" data-id="${c.id}" value="${esc(c.at)}"></label><label>School phone <input data-c="atPhone" data-id="${c.id}" value="${esc(c.atPhone || '')}" inputmode="tel"></label>` : ''}</div>`
+      : `<div class="crow"><span class="cn">📘 ${esc(c.name) || '<span class="mute">(no name)</span>'}${c.at ? `<br><span class="mute" style="font-weight:400;font-size:13px">🏫 ${esc(c.at)}${c.atPhone ? ' · 📱 ' + esc(c.atPhone) : ''}</span>` : ''}</span><span class="tag">${cnt(c.id)} students</span>
         <button class="linkbtn" style="color:var(--accent)" data-act="editcls" data-id="${c.id}">✏️ Edit</button><button class="linkbtn" data-act="delcls" data-id="${c.id}">Delete</button></div>`).join('')}</div>
       <h3 style="margin:14px 0 4px;font-size:15px">+ புதிய வகுப்பு / New class</h3>` : ''}
     ${newClassForm()}</div>`;
@@ -511,7 +542,7 @@ function renderStudents() {
     h += `<div class="card" id="addcard"><h2>மாணவர் சேர் <small>/ Add student</small></h2><div class="row">
       <label>பெயர் / Name <input id="ns-name"></label>
       <label>வகுப்பு / Class ${clsSel('id="ns-cls"', cls || (st.lastCls && C.some(c => c.id === st.lastCls) ? st.lastCls : C[0].id))}</label>
-      <label>Phone / WhatsApp <input id="ns-phone" inputmode="tel"></label>
+      <label id="ns-phw">Phone / WhatsApp <input id="ns-phone" inputmode="tel"></label><p class="hint" id="ns-phs" hidden style="flex:1 1 100%;margin:0">🏫 Messages go to the school's number — no student phone needed.</p>
       <label>சேர்ந்த மாதம் / Joined month <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects('data-ns', S.months.length ? curYm : thisYm())}</span></label>
       <label>முன் நிலுவை / Old pending (விருப்பம் / optional) <input id="ns-old" inputmode="numeric" placeholder="0"></label>
     </div><p><button class="btn" data-act="addstu">+ மாணவர் சேர் / Add student</button> <span id="ns-msg" class="ok"></span></p></div>`;
@@ -521,7 +552,7 @@ function renderStudents() {
         ${s.left ? `<span class="tag left">நின்றது / Left ${mShort(s.left)}</span>` : ''}</summary>${s.left && s.leftNote ? `<p class="hint" style="padding:0 12px">${esc(s.leftNote)}</p>` : ''}<div class="body"><div class="row">
         <label>பெயர் / Name <input data-st="name" data-id="${s.id}" value="${esc(s.name)}"></label>
         <label>வகுப்பு / Class ${clsSel(`data-st="cls" data-id="${s.id}"`, s.cls)}</label>
-        <label>Phone / WhatsApp <input data-st="phone" data-id="${s.id}" value="${esc(s.phone || '')}" inputmode="tel"></label>
+        ${outside(S, s.cls) ? `<label>Phone / WhatsApp <span class="mute" style="padding:8px 0">🏫 school: ${esc(outside(S, s.cls).atPhone || '-')}</span></label>` : `<label>Phone / WhatsApp <input data-st="phone" data-id="${s.id}" value="${esc(s.phone || '')}" inputmode="tel"></label>`}
         <label>முன் நிலுவை / Old pending <input data-st="old" data-id="${s.id}" value="${esc(s.old || '')}" inputmode="numeric" placeholder="0"></label>
         <label>சேர்ந்த மாதம் / Joined <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sj`, s.join || thisYm())}</span></label>
         <label>நின்ற மாதம் / Left from <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sl`, s.left || '', true)}</span></label>
@@ -542,6 +573,7 @@ function renderStudents() {
     <div class="row"><button class="btn" data-act="export">⬇ Backup பதிவிறக்கு / Download</button>
     <label class="btn ghost" style="flex-direction:row;cursor:pointer;color:var(--accent)">⬆ Backup மீட்டெடு / Restore<input type="file" accept=".json" data-act="import" hidden></label></div></div>`;
   app.innerHTML = h;
+  nsToggle();
 }
 
 // ---------- ❓ help ----------
@@ -550,6 +582,9 @@ function renderHelp() {
   app.innerHTML = `<div class="help"><div class="card"><h2>உதவி <small>/ How to use</small></h2><p class="mute" style="margin:0">ஒவ்வொரு பகுதியையும் தொட்டு படிக்கவும் · Tap a section to read.</p></div>
   ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li><b>👥 மாணவர்</b> tab → <b>வகுப்பு</b>-ல் Tuition அல்லது Others தேர்வு செய்து <b>+ சேர்</b>.<div class="en">Students tab → choose Tuition (standard + subject) or Others (Silambam, Western Dance, Classical Dance, Chess…) → Add class. Not in the list? Choose Other and type it.</div></li>
     <li>பெயரை மாற்ற அதே box-ல் type செய்தால் போதும். <div class="en">To rename, just edit the box.</div></li></ol>`, true)}
+  ${sec('🏫 வேறு பள்ளியில் வகுப்பு / Class at another school', `<ol><li>புதிய வகுப்பு சேர்க்கும்போது <b>🏫 Class at another school</b> tick செய்து, பள்ளி பெயர், பள்ளி phone எண் போடவும்.<div class="en">When adding the class, tick “Class at another school” and enter the school name and phone.</div></li>
+    <li>அந்த வகுப்பு மாணவர்களுக்கு phone தேவையில்லை — எல்லா WhatsApp-ம் பள்ளி எண்ணுக்கு, மாணவர் பெயருடன் செல்லும்.<div class="en">No student phone needed — every message goes to the school's number with the student's name.</div></li>
+    <li>வருகை, நிலுவை பட்டியலை முழு வகுப்புக்கும் ஒரே message-ஆக அனுப்பலாம்.<div class="en">You can send the whole class's attendance or pending list to the school in one message.</div></li></ol>`)}
   ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.<div class="en">Name, class, phone, joined month → Add student.</div></li>
     <li>App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
     <li>மாணவர் நின்றுவிட்டால், அவர் பெயரைத் தொட்டு <b>நின்ற மாதம்</b> தேர்வு செய்யவும் (பழைய பதிவுகள் இருக்கும்).<div class="en">Student stopped? Open them and choose the Left from month — old records stay.</div></li></ol>`)}
@@ -588,7 +623,7 @@ document.addEventListener('input', e => {
   if (t.dataset.act === 'q') return filterList('.stu', v);
   if (t.dataset.act === 'q2') return filterList('details.ed', v);
   if (t.dataset.s) { S.settings[t.dataset.s] = v; document.getElementById('title').textContent = v + ' — கட்டணம் / Fees'; save(); return; }
-  if (t.dataset.c) { const c = S.settings.classes.find(c => c.id === id); if (c) { c.name = v; save(); } return; }
+  if (t.dataset.c) { const c = S.settings.classes.find(c => c.id === id); if (c) { c[t.dataset.c] = t.dataset.c === 'name' ? v : v.trim(); save(); } return; }
   if (t.dataset.st && t.tagName === 'INPUT') { const s = stuById(id); if (s) { s[t.dataset.st] = t.dataset.st === 'name' ? v : v.trim(); save(); } return; }
   const f = t.dataset.f; if (!f) return;
   const m = S.months[monthIdx(curYm)]; if (!m) return;
@@ -609,6 +644,7 @@ document.addEventListener('change', e => {
     render(); return;
   }
   if (t.dataset.act === 'nc') { ncToggle(); return; }
+  if (t.id === 'ns-cls') { nsToggle(); return; }
   if (t.dataset.act === 'attdate') { if (t.value) { attDate = t.value; render(); } return; }
   if (t.dataset.act === 'repyear') { repYear = num(t.value); render(); return; }
   if (t.dataset.act === 'pickstu') { person = t.value; render(); return; }
@@ -647,28 +683,34 @@ document.addEventListener('click', e => {
   }
   else if (a === 'cls') { cls = id; render(); }
   else if (a === 'unpaid') { unpaidOnly = !unpaidOnly; render(); }
-  else if (a === 'remind') { const s = stuById(id); sendWa(s.phone, remindText(S, s)); }
+  else if (a === 'attcls') { const c = outside(S, id); if (c) sendWa(c.atPhone, attClassText(c, attDate)); }
+  else if (a === 'pendcls') { const c = outside(S, id); if (c) sendWa(c.atPhone, pendClassText(c)); }
+  else if (a === 'remind') { const s = stuById(id); sendWa(phoneOf(s), remindText(S, s)); }
   else if (a === 'prevd' || a === 'nextd') { const d = new Date(attDate + 'T12:00:00'); d.setDate(d.getDate() + (a === 'prevd' ? -1 : 1));
     const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (v <= today()) { attDate = v; render(); } }
   else if (a === 'mark') { S.att = S.att || {}; const day = S.att[attDate] = S.att[attDate] || {}, v = num(b.dataset.v);
     if (day[id] === v) delete day[id]; else day[id] = v; if (!Object.keys(day).length) delete S.att[attDate]; save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
   else if (a === 'allp') { S.att = S.att || {}; const day = S.att[attDate] = S.att[attDate] || {};
     st.students.filter(s => activeIn(s, attDate.slice(0, 7)) && visibleClass(s) && !(s.id in day)).forEach(s => { day[s.id] = 1; }); save(); render(); }
-  else if (a === 'attwa') { const s = stuById(id), v = ((S.att || {})[attDate] || {})[id]; if (v === 1 || v === 0) sendWa(s.phone, attText(S, s, attDate, v === 1)); }
+  else if (a === 'attwa') { const s = stuById(id), v = ((S.att || {})[attDate] || {})[id]; if (v === 1 || v === 0) sendWa(phoneOf(s), attText(S, s, attDate, v === 1)); }
   else if (a === 'addnote') { const s = stuById(person), ta = document.getElementById('note-t'), txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
-    const n = {d: today(), t: txt}; (s.notes = s.notes || []).push(n); save(); if (b.dataset.send) sendWa(s.phone, noteText(S, s, n)); render(); }
-  else if (a === 'notewa') { const s = stuById(person); sendWa(s.phone, noteText(S, s, s.notes[num(b.dataset.x)])); }
+    const n = {d: today(), t: txt}; (s.notes = s.notes || []).push(n); save(); if (b.dataset.send) sendWa(phoneOf(s), noteText(S, s, n)); render(); }
+  else if (a === 'notewa') { const s = stuById(person); sendWa(phoneOf(s), noteText(S, s, s.notes[num(b.dataset.x)])); }
   else if (a === 'delnote' && confirm('இந்த குறிப்பை நீக்கவா? Delete this note?')) { const s = stuById(person); s.notes.splice(num(b.dataset.x), 1); save(); render(); }
   else if (a === 'addcls') {
     const n = ncName(), msg = document.getElementById('nc-msg');
     if (!n) { document.getElementById('nc-other').focus(); msg.textContent = 'Type the class name'; return; }
-    if (st.classes.some(c => c.name.toLowerCase() === n.toLowerCase())) { msg.textContent = `"${n}" already added`; return; }
-    st.classes.push({id: uid('c'), name: n}); save(); render();
+    if (st.classes.some(c => c.name.toLowerCase() === n.toLowerCase() && (c.at || '').toLowerCase() === (document.getElementById('nc-out').checked ? document.getElementById('nc-at').value.trim().toLowerCase() : ''))) { msg.textContent = `"${n}" already added`; return; }
+    const out = document.getElementById('nc-out').checked, at = document.getElementById('nc-at').value.trim(), atPhone = document.getElementById('nc-atph').value.trim();
+    if (out && !at) { document.getElementById('nc-at').focus(); msg.textContent = 'Type the school name'; return; }
+    if (out && !atPhone) { document.getElementById('nc-atph').focus(); msg.textContent = 'Type the school phone number'; return; }
+    st.classes.push(out ? {id: uid('c'), name: n, at, atPhone} : {id: uid('c'), name: n}); save(); render();
   }
   else if (a === 'editcls') { editOld = (st.classes.find(c => c.id === id) || {}).name || ''; editCls = id; render(); const i = document.querySelector(`[data-c="name"][data-id="${id}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   else if (a === 'clsdone' || a === 'clscancel') {
     const c = st.classes.find(c => c.id === editCls);
     if (c && (a === 'clscancel' || !c.name.trim())) { if (editOld) c.name = editOld; save(); }
+    if (c && c.at !== undefined && !c.at.trim()) { delete c.at; delete c.atPhone; save(); }
     editCls = ''; render();
   }
   else if (a === 'delcls') {
@@ -701,7 +743,7 @@ document.addEventListener('click', e => {
   else if (a === 'print') window.print();
   else if (a === 'wa' || a === 'share') {
     const s = stuById(person), text = receipt(S, s, slipYm);
-    if (a === 'wa') window.open(waLink(s.phone, text), '_blank'); else navigator.share({text}).catch(() => {});
+    if (a === 'wa') window.open(waLink(phoneOf(s), text), '_blank'); else navigator.share({text}).catch(() => {});
   }
   else if (a === 'export') {
     const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
