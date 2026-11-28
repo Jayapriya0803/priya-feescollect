@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4338ca">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="கட்டண கணக்கு">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-icon">
+<link rel="icon" href="/icon">
+<title>கட்டண கணக்கு — Fees Kanakku</title>
+<style>
+:root{--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
+@media (prefers-color-scheme:dark){:root{--bg:#13141b;--card:#1c1d27;--ink:#e9e9f0;--mute:#9c9fb0;--line:#30323f;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066;--ok:#47cd89;--hl:#3a3216;--soft:#262744}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
+header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:0 auto}
+header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:12px;opacity:.9;white-space:nowrap}
+.hright{display:flex;align-items:center;gap:10px;flex:none}
+.outbtn{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;opacity:.9}
+nav{display:flex;gap:6px;max-width:1000px;margin:8px auto 0}
+nav button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+nav button.on{background:var(--accent-ink);color:var(--accent)}
+nav .ic{margin-right:4px}
+nav small{opacity:.8;margin-left:3px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+input::placeholder{color:var(--mute);opacity:.75}
+input.auto::placeholder{color:var(--ok);opacity:1;font-weight:600}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.linkbtn{background:none;border:0;color:var(--warn);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px 0}
+.pbtn{font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{background:var(--bg);font-weight:600;font-size:13px}
+td.l,th.l{text-align:left}
+tfoot td{font-weight:700;background:var(--hl)}
+.mute{color:var(--mute)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+h2{font-size:16px;margin:0 0 10px}
+h2 small,h3 small{font-weight:400;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0 0 10px}
+.monthbar{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:end}
+.monthbar select{width:100%}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.totals div{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
+.totals b{display:block;font-size:17px}
+.totals span{font-size:12px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.stu.done{border-color:var(--ok)}
+.stu .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.stu .ms{font-size:12px;color:var(--mute)}
+.stu .in{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
+.stu .in input{width:100%;text-align:right}
+.stu .flow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+.stu .old{margin-top:8px}
+.stu .old input{width:140px;text-align:right}
+details.ed{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
+details.ed summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;min-height:48px}
+details.ed summary::-webkit-details-marker{display:none}
+details.ed summary::after{content:"›";margin-left:auto;font-size:22px;color:var(--mute)}
+details.ed[open] summary::after{transform:rotate(90deg)}
+details.ed .body{padding:0 12px 12px}
+.tag{font-size:12px;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.left{background:var(--hl);color:var(--warn)}
+.help details{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+.help summary{padding:12px 14px;font-weight:700;cursor:pointer}
+.help .hb{padding:0 14px 12px}.help ol{margin:0;padding-left:22px}.help li{margin:6px 0;line-height:1.5}
+.help .en{color:var(--mute);font-size:14px}
+.help .tip{background:var(--soft);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
+.search{width:100%;margin-bottom:10px}
+.att{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:var(--card)}
+.att .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.att .pa{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;min-width:48px;min-height:42px;cursor:pointer}
+.att .pa.p.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.att .pa.a.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.att.isP{border-color:var(--ok)}.att.isA{border-color:var(--warn)}
+.wab{font:inherit;border:0;background:none;font-size:22px;cursor:pointer;padding:4px}
+.note{border-left:3px solid var(--accent);padding:4px 10px;margin:8px 0}
+.note .d{font-size:12px;color:var(--mute)}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-height:80px}
+@media (max-width:700px){
+  main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav button{flex:1;border:0;border-radius:0;color:var(--mute);padding:6px 2px 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:60px;line-height:1.2}
+  nav .ic{font-size:21px;margin:0}
+  nav small{margin:0;font-size:10px}
+  nav button.on{background:transparent;color:var(--accent);font-weight:700}
+  .card{padding:12px;border-radius:12px}
+  .totals{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:5px 6px;font-size:13px}
+  .row>label{flex:1 1 140px}
+  .row>label input,.row>label select{width:100%!important}
+}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}main{padding:0}th{background:#eee}tfoot td{background:#fff3c4}.pbtn{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
+    <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
+  <nav>
+    <button data-view="entry"><span class="ic">📝</span>வசூல்<small>Collect</small></button>
+    <button data-view="att"><span class="ic">📅</span>வருகை<small>Attendance</small></button>
+    <button data-view="report"><span class="ic">📊</span>அறிக்கை<small>Report</small></button>
+    <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
+    <button data-view="help"><span class="ic">❓</span>உதவி<small>Help</small></button>
+  </nav>
+</header>
+<main id="app"></main>
+<footer class="noprint" style="text-align:center;font-size:13px;padding:8px 16px 32px;color:var(--mute)"><a href="/feedback" style="color:inherit">💬 Feedback</a> · <a href="/contact" style="color:inherit">Contact</a> · <a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/refund" style="color:inherit">Refund</a></footer>
+<script>
+(function () {
+  function show(extra) {
+    if (window.__feesOk) return;
+    var app = document.getElementById('app');
+    if (!app) return;
+    app.innerHTML = '<div class="card"><h2>இந்த browser-ல் திறக்க முடியவில்லை</h2>' +
+      '<p>உங்கள் phone-ல் உள்ள browser பழைய version. <b>Google Chrome</b> app-ஐ Play Store-ல் update செய்து, அதில் இந்த website-ஐ திறக்கவும்.</p>' +
+      '<p class="mute" style="font-size:12px">' + (extra || '') + '</p></div>';
+  }
+  window.onerror = function (msg) { show(String(msg)); };
+  window.addEventListener('load', function () { setTimeout(function () { show(''); }, 1500); });
+})();
+</script>
+<script>
+window.__feesOk = true;
+const KEY = "fees-kanakku-v1";
+const isSet = (v) => v !== void 0 && v !== null && v !== "";
+const num = (v) => Number(String(v != null ? v : "").replace(/[,₹\s]/g, "")) || 0;
+const fmt0 = (n) => Math.round(n).toLocaleString("en-IN");
+const rs = (n) => "\u20B9" + fmt0(n);
+const esc = (s) => String(s != null ? s : "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const today = () => {
+  const d = /* @__PURE__ */ new Date();
+  return "".concat(d.getFullYear(), "-").concat(String(d.getMonth() + 1).padStart(2, "0"), "-").concat(String(d.getDate()).padStart(2, "0"));
+};
+const thisYm = () => today().slice(0, 7);
+const MONTHS = ["\u0B9C\u0BA9\u0BB5\u0BB0\u0BBF", "\u0BAA\u0BBF\u0BAA\u0BCD\u0BB0\u0BB5\u0BB0\u0BBF", "\u0BAE\u0BBE\u0BB0\u0BCD\u0B9A\u0BCD", "\u0B8F\u0BAA\u0BCD\u0BB0\u0BB2\u0BCD", "\u0BAE\u0BC7", "\u0B9C\u0BC2\u0BA9\u0BCD", "\u0B9C\u0BC2\u0BB2\u0BC8", "\u0B86\u0B95\u0BB8\u0BCD\u0B9F\u0BCD", "\u0B9A\u0BC6\u0BAA\u0BCD\u0B9F\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD", "\u0B85\u0B95\u0BCD\u0B9F\u0BCB\u0BAA\u0BB0\u0BCD", "\u0BA8\u0BB5\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD", "\u0B9F\u0BBF\u0B9A\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD"];
+const MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const mLabel = (v) => {
+  const [y, mo] = String(v).split("-").map(Number);
+  return mo ? "".concat(MONTHS[mo - 1], " / ").concat(MON_EN[mo - 1], " ").concat(y) : "";
+};
+const mShort = (v) => {
+  const [y, mo] = String(v).split("-").map(Number);
+  return mo ? "".concat(MON_EN[mo - 1], " ").concat(String(y).slice(2)) : "";
+};
+const addYm = (v, d) => {
+  let [y, mo] = v.split("-").map(Number);
+  mo += d;
+  while (mo > 12) {
+    mo -= 12;
+    y++;
+  }
+  while (mo < 1) {
+    mo += 12;
+    y--;
+  }
+  return "".concat(y, "-").concat(String(mo).padStart(2, "0"));
+};
+const dmy = (d) => d ? d.split("-").reverse().join("/") : "";
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const years = () => {
+  const ys = [], y1 = (/* @__PURE__ */ new Date()).getFullYear() + 1;
+  for (let y = 2020; y <= y1; y++) ys.push(y);
+  return ys;
+};
+const ymSelects = (attr, v, allowNone) => {
+  const [y, mo] = v ? v.split("-").map(Number) : [0, 0];
+  return "<select ".concat(attr, '="m">').concat(allowNone ? '<option value="" '.concat(!v ? "selected" : "", ">\u2014</option>") : "").concat(MON_EN.map((n, i) => '<option value="'.concat(i + 1, '" ').concat(mo === i + 1 ? "selected" : "", ">").concat(n, " \xB7 ").concat(MONTHS[i], "</option>")).join(""), "</select>\n    <select ").concat(attr, '="y">').concat(allowNone ? '<option value="" '.concat(!v ? "selected" : "", ">\u2014</option>") : "").concat(years().map((x) => "<option ".concat(x === y ? "selected" : "", ">").concat(x, "</option>")).join(""), "</select>");
+};
+function defaults(name) {
+  return { settings: { inst: name || "\u0B8E\u0BA9\u0BCD \u0BA8\u0BBF\u0BB1\u0BC1\u0BB5\u0BA9\u0BAE\u0BCD", classes: [], students: [] }, months: [] };
+}
+const activeIn = (st, ym) => !st.join || st.join <= ym ? !(st.left && ym >= st.left) : false;
+const className = (S2, id) => {
+  const c = S2.settings.classes.find((c2) => c2.id === id);
+  return c ? c.name : "\u2014";
+};
+function calc(S2) {
+  const last = {}, bal = {}, out = [];
+  S2.months.forEach((m) => {
+    const rows = {};
+    S2.settings.students.forEach((st) => {
+      if (!activeIn(st, m.ym)) return;
+      const first = !(st.id in bal);
+      const prev = first ? num(st.old) : bal[st.id];
+      const typed = isSet((m.fee || {})[st.id]);
+      const fee = typed ? num(m.fee[st.id]) : st.id in last ? last[st.id] : 0;
+      const need = !typed && !(st.id in last);
+      const paid = num((m.paid || {})[st.id]);
+      const close = prev + fee - paid;
+      rows[st.id] = { fee, auto: !typed && !need, need, first, prev, paid, close, on: (m.on || {})[st.id] || "" };
+      if (typed || st.id in last) last[st.id] = fee;
+      bal[st.id] = close;
+    });
+    out.push(rows);
+  });
+  return out;
+}
+const sumRows = (rows, pick) => {
+  let fee = 0, paid = 0, pend = 0, n = 0, nPaid = 0;
+  Object.keys(rows).forEach((id) => {
+    if (!pick(id)) return;
+    const r = rows[id];
+    n++;
+    fee += r.fee;
+    paid += r.paid;
+    if (r.close > 0) pend += r.close;
+    if (r.paid > 0) nPaid++;
+  });
+  return { fee, paid, pend, n, nPaid };
+};
+let S = defaults();
+let view = "entry", curYm = thisYm(), cls = "", repYear = (/* @__PURE__ */ new Date()).getFullYear(), person = "", slipYm = "", backView = "report";
+let paidUntil = "", trial = false, attDate = today(), unpaidOnly = false;
+const statusEl = document.getElementById("status");
+const setStatus = (t) => {
+  statusEl.textContent = t;
+};
+let saveTimer = null, saving = Promise.resolve();
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+  } catch (e) {
+  }
+  setStatus("\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BA4\u0BC1\u2026 Saving");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saving = saving.then(pushNow);
+  }, 800);
+}
+async function pushNow() {
+  try {
+    const r = await fetch("/api/data", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(S) });
+    if (r.status === 401) return location.href = "/login";
+    if (r.status === 402) return location.href = "/pay";
+    setStatus(r.ok ? "\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Saved" : "\u26A0 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95 \u0BAE\u0BC1\u0B9F\u0BBF\u0BAF\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Not saved \u2014 retrying");
+    if (!r.ok) save();
+  } catch (e) {
+    setStatus("\u26A0 Internet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / Offline \u2014 will save later");
+    setTimeout(save, 5e3);
+  }
+}
+window.addEventListener("beforeunload", (e) => {
+  if (statusEl.textContent.includes("\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BA4\u0BC1")) e.preventDefault();
+});
+const app = document.getElementById("app");
+const monthIdx = (ym) => S.months.findIndex((m) => m.ym === ym);
+const visibleClass = (st) => !cls || st.cls === cls;
+function classChips() {
+  const C = S.settings.classes;
+  if (C.length < 2) return "";
+  return '<div class="chips noprint"><button class="chip '.concat(!cls ? "on" : "", '" data-act="cls" data-id="">\u0B8E\u0BB2\u0BCD\u0BB2\u0BBE\u0BAE\u0BCD / All</button>').concat(C.map((c) => '<button class="chip '.concat(cls === c.id ? "on" : "", '" data-act="cls" data-id="').concat(c.id, '">').concat(esc(c.name), "</button>")).join(""), "</div>");
+}
+function totalsHTML(t) {
+  return '<div class="totals" id="totals">\n    <div><b>'.concat(rs(t.paid), "</b><span>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Collected</span></div>\n    <div><b>").concat(rs(t.fee), '</b><span>\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fees this month</span></div>\n    <div><b class="').concat(t.pend ? "warn" : "", '">').concat(rs(t.pend), "</b><span>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Pending</span></div>\n    <div><b>").concat(t.nPaid, " / ").concat(t.n, "</b><span>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB5\u0BB0\u0BCD / Paid students</span></div></div>");
+}
+function stuStatus(r) {
+  if (r.close <= 0 && (r.fee || r.paid)) return '<span class="ok">\u2705 '.concat(r.close < 0 ? "\u0BAE\u0BC1\u0BA9\u0BCD\u0BAA\u0BA3\u0BAE\u0BCD / Advance " + rs(-r.close) : "\u0BAE\u0BC1\u0BB4\u0BC1\u0BA4\u0BC1\u0BAE\u0BCD / Fully paid", "</span>");
+  return '<span class="'.concat(r.close > 0 ? "warn" : "mute", '">\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Balance <b>').concat(rs(r.close), "</b></span>");
+}
+function stuCard(st, r) {
+  var _a, _b;
+  return '<div class="stu '.concat(r.close <= 0 && (r.fee || r.paid) ? "done" : "", '" data-sid="').concat(st.id, '" data-name="').concat(esc(st.name.toLowerCase()), '">\n    <div class="top"><button class="pbtn" data-act="stu" data-id="').concat(st.id, '">').concat(esc(st.name), '</button>\n      <span class="ms">').concat(esc(className(S, st.cls))).concat(r.prev ? " \xB7 \u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Prev ".concat(rs(r.prev)) : "", "</span></div>\n    ").concat(r.first ? '<div class="old"><label>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (app-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD) / Old pending <input data-f="old" data-id="'.concat(st.id, '" value="').concat(esc(st.old || ""), '" placeholder="0" inputmode="numeric"></label></div>') : "", '\n    <div class="in">\n      <label>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fee <input data-f="fee" data-id="').concat(st.id, '" class="').concat(r.auto ? "auto" : "", '" value="').concat(esc((_a = (S.months[monthIdx(curYm)].fee || {})[st.id]) != null ? _a : ""), '" placeholder="').concat(r.auto ? fmt0(r.fee) : "type \u20B9", '" inputmode="numeric"></label>\n      <label>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid <input data-f="paid" data-id="').concat(st.id, '" value="').concat(esc((_b = (S.months[monthIdx(curYm)].paid || {})[st.id]) != null ? _b : ""), '" placeholder="0" inputmode="numeric"></label>\n      <button class="btn ghost sm" data-act="full" data-id="').concat(st.id, '" title="Full amount">\u2713 \u0BAE\u0BC1\u0BB4\u0BC1<br>Full</button>\n    </div>\n    <div class="flow"><span id="on-').concat(st.id, '" class="mute">').concat(r.on && r.paid ? "\u{1F4C5} " + dmy(r.on) : "", '</span><span id="bal-').concat(st.id, '">').concat(stuStatus(r), '</span></div>\n    <div class="noprint" id="rm-').concat(st.id, '" style="text-align:right;').concat(r.close > 0 ? "" : "display:none", '"><button class="btn ghost sm" data-act="remind" data-id="').concat(st.id, '">\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1 / Send fee reminder</button></div>\n  </div>');
+}
+function renderEntry() {
+  const st = S.settings, k = monthIdx(curYm);
+  let h = '<div class="card"><div class="monthbar">\n    <button class="btn ghost sm" data-act="prevm" title="Previous month">\u25C0</button>\n    <label>\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Month '.concat(ymSelects("data-cur", curYm).split("</select>")[0], "</select></label>\n    <label>\u0BB5\u0BB0\u0BC1\u0B9F\u0BAE\u0BCD / Year ").concat("<select" + ymSelects("data-cur", curYm).split("</select>")[1].split("<select")[1], '</select></label>\n    <button class="btn ghost sm" data-act="nextm" title="Next month">\u25B6</button></div>');
+  if (!st.students.length) {
+    app.innerHTML = h + '<p>\u0BAE\u0BC1\u0BA4\u0BB2\u0BBF\u0BB2\u0BCD \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BAE\u0BB1\u0BCD\u0BB1\u0BC1\u0BAE\u0BCD \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC8 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD.<br><span class="mute">First add your classes and students.</span></p>\n      <button class="btn" data-view="students">\u{1F465} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD / Add students</button></div>';
+    return;
+  }
+  if (k < 0) {
+    const later = S.months.length && curYm < S.months[0].ym;
+    app.innerHTML = h + "<p><b>".concat(mLabel(curYm), '</b> \u2014 \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0BA3\u0B95\u0BCD\u0B95\u0BC1 \u0B87\u0BA9\u0BCD\u0BA9\u0BC1\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8.<br><span class="mute">This month is not started yet.</span></p>\n      ').concat(S.months.length ? "" : '<p class="hint">\u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BBF\u0BA9\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BA4\u0BCD\u0BA4\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0B95\u0BC8\u0BAF\u0BBE\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD. \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0B99\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0B85\u0BA4\u0BC7 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<br>In the first month type each student\'s fee by hand; later months fill it automatically.</p>', "\n      ").concat(later ? '<p class="hint warn">\u0B87\u0BA4\u0BC1 \u0B89\u0B99\u0BCD\u0B95\u0BB3\u0BCD \u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB1\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD. This is before your first month.</p>' : "", '\n      <button class="btn" data-act="startm">\u2713 ').concat(mLabel(curYm), " \u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BC1 / Start</button></div>");
+    return;
+  }
+  const rows = calc(S)[k], list0 = st.students.filter((s) => rows[s.id] && visibleClass(s));
+  const list = unpaidOnly ? list0.filter((s) => rows[s.id].close > 0) : list0;
+  const t = sumRows(rows, (id) => visibleClass(st.students.find((s) => s.id === id)));
+  h += totalsHTML(t) + "</div>" + classChips();
+  h += '<div class="chips noprint"><button class="chip '.concat(unpaidOnly ? "on" : "", '" data-act="unpaid">\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BB5\u0BB0\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD / Pending only (').concat(list0.filter((s) => rows[s.id].close > 0).length, ")</button></div>");
+  if (list.some((s) => rows[s.id].need)) h += '<p class="hint">\u270D\uFE0F \u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD: \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BA4\u0BCD\u0BA4\u0BC8 type \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD \xB7 First month: type the fee. <span class="ok">\u0BAA\u0B9A\u0BCD\u0B9A\u0BC8 / Green</span> = \u0BAE\u0BC1\u0BA8\u0BCD\u0BA4\u0BC8\u0BAF \u0BAE\u0BBE\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 (auto from last month).</p>';
+  else h += '<p class="hint"><span class="ok">\u0BAA\u0B9A\u0BCD\u0B9A\u0BC8 \u0B8E\u0BA3\u0BCD / Green</span> = \u0BAE\u0BC1\u0BA8\u0BCD\u0BA4\u0BC8\u0BAF \u0BAE\u0BBE\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 (auto). \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1 type \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD \xB7 type to change.</p>';
+  if (list.length > 8) h += '<input class="search noprint" data-act="q" placeholder="\u{1F50D} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BA4\u0BC7\u0B9F\u0BC1 / Search student">';
+  h += list.map((s) => stuCard(s, rows[s.id])).join("") || '<p class="mute">\u0B87\u0BA8\u0BCD\u0BA4 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BBF\u0BB2\u0BCD \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No students in this class this month.</p>';
+  const notIn = st.students.filter((s) => !rows[s.id] && visibleClass(s) && !s.left).length;
+  if (notIn) h += '<p class="hint">'.concat(notIn, " \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BBF\u0BA9\u0BCD\u0BA9\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4\u0BB5\u0BB0\u0BCD (joined later) \u2014 \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0B95\u0BBE\u0B9F\u0BCD\u0B9F\u0BAA\u0BCD\u0BAA\u0B9F\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8.</p>");
+  h += '<div class="row noprint" style="margin-top:12px"><button class="btn ghost" data-act="print">\u{1F5A8} Print</button>\n    <button class="linkbtn" data-act="delm">\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1 / Delete this month</button></div>';
+  app.innerHTML = h;
+}
+function updateEntry() {
+  const k = monthIdx(curYm);
+  if (k < 0) return;
+  const rows = calc(S)[k], st = S.settings;
+  Object.keys(rows).forEach((id) => {
+    const r = rows[id], b = document.getElementById("bal-" + id);
+    if (!b) return;
+    b.innerHTML = stuStatus(r);
+    document.getElementById("rm-" + id).style.display = r.close > 0 ? "" : "none";
+    document.getElementById("on-" + id).textContent = r.on && r.paid ? "\u{1F4C5} " + dmy(r.on) : "";
+    const card = b.closest(".stu");
+    card.classList.toggle("done", r.close <= 0 && !!(r.fee || r.paid));
+    const f = card.querySelector('[data-f="fee"]');
+    f.placeholder = r.auto ? fmt0(r.fee) : "type \u20B9";
+    f.classList.toggle("auto", r.auto);
+  });
+  const t = sumRows(rows, (id) => visibleClass(st.students.find((s) => s.id === id)));
+  const T = document.getElementById("totals");
+  if (T) T.outerHTML = totalsHTML(t);
+}
+function startMonth(ym) {
+  const m = { ym, fee: {}, paid: {}, on: {} };
+  S.months.push(m);
+  S.months.sort((a, b) => a.ym < b.ym ? -1 : 1);
+  save();
+  render();
+}
+function renderReport() {
+  const st = S.settings, all = calc(S);
+  const ms = S.months.map((m, k) => ({ m, k })).filter((x) => x.m.ym.slice(0, 4) === String(repYear));
+  const yrs = [...new Set(S.months.map((m) => num(m.ym.slice(0, 4))).concat([(/* @__PURE__ */ new Date()).getFullYear()]))].sort();
+  const pick = (id) => visibleClass(st.students.find((s) => s.id === id));
+  let h = '<div class="card"><div class="row noprint" style="justify-content:space-between">\n    <label>\u0BB5\u0BB0\u0BC1\u0B9F\u0BAE\u0BCD / Year <select data-act="repyear">'.concat(yrs.map((y) => "<option ".concat(y === repYear ? "selected" : "", ">").concat(y, "</option>")).join(""), '</select></label>\n    <button class="btn ghost" data-act="print">\u{1F5A8} Print</button></div>\n    <h2 style="margin-top:12px">').concat(esc(st.inst), " \u2014 ").concat(repYear).concat(cls ? " \xB7 " + esc(className(S, cls)) : "", "</h2>").concat(classChips());
+  if (!ms.length) {
+    app.innerHTML = h + '<p class="mute">\u0B87\u0BA8\u0BCD\u0BA4 \u0BB5\u0BB0\u0BC1\u0B9F\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No entries for this year.</p></div>';
+    return;
+  }
+  let tf = 0, tp = 0;
+  h += '<h3>\u0BAE\u0BBE\u0BA4 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD <small>/ Month-wise collection</small></h3><div class="scroll"><table><thead><tr>\n    <th class="l">\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Month</th><th>\u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fees</th><th>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Collected</th><th>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Pending</th><th>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB5\u0BB0\u0BCD / Paid</th></tr></thead><tbody>\n    '.concat(ms.map(({ m, k }) => {
+    const t = sumRows(all[k], pick);
+    tf += t.fee;
+    tp += t.paid;
+    return '<tr><td class="l"><button class="pbtn" data-act="gomonth" data-ym="'.concat(m.ym, '">').concat(mLabel(m.ym), "</button></td><td>").concat(rs(t.fee), "</td><td><b>").concat(rs(t.paid), '</b></td><td class="').concat(t.pend ? "warn" : "", '">').concat(rs(t.pend), "</td><td>").concat(t.nPaid, " / ").concat(t.n, "</td></tr>");
+  }).join(""), '\n    </tbody><tfoot><tr><td class="l">\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</td><td>').concat(rs(tf), "</td><td>").concat(rs(tp), "</td><td></td><td></td></tr></tfoot></table></div>");
+  if (st.classes.length > 1 && !cls) {
+    h += '<h3>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD <small>/ Class-wise collection</small></h3><div class="scroll"><table><thead><tr><th class="l">\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class</th>'.concat(ms.map(({ m }) => "<th>".concat(mShort(m.ym), "</th>")).join(""), "<th>\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</th></tr></thead><tbody>\n    ").concat(st.classes.map((c) => {
+      let tot = 0;
+      const cells = ms.map(({ k }) => {
+        const t = sumRows(all[k], (id) => (st.students.find((s) => s.id === id) || {}).cls === c.id);
+        tot += t.paid;
+        return "<td>".concat(t.paid ? fmt0(t.paid) : "-", "</td>");
+      }).join("");
+      return '<tr><td class="l">'.concat(esc(c.name), "</td>").concat(cells, "<td><b>").concat(rs(tot), "</b></td></tr>");
+    }).join(""), '\n    </tbody><tfoot><tr><td class="l">\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</td>').concat(ms.map(({ k }) => "<td>".concat(fmt0(sumRows(all[k], () => true).paid), "</td>")).join(""), "<td>").concat(rs(tp), "</td></tr></tfoot></table></div>");
+  }
+  const studs = st.students.filter((s) => visibleClass(s) && ms.some(({ k }) => all[k][s.id]));
+  const lastK = ms[ms.length - 1].k;
+  h += '<h3>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD <small>/ Student-wise collection (\u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD / tap a name for full report)</small></h3><div class="scroll"><table><thead><tr><th class="l">\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student</th>'.concat(ms.map(({ m }) => "<th>".concat(mShort(m.ym), "</th>")).join(""), "<th>\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</th><th>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Pending</th></tr></thead><tbody>\n    ").concat(studs.map((s) => {
+    let tot = 0;
+    const cells = ms.map(({ k }) => {
+      const r = all[k][s.id];
+      if (!r) return '<td class="mute">\xB7</td>';
+      tot += r.paid;
+      return '<td class="'.concat(r.paid ? "" : r.fee ? "warn" : "", '">').concat(r.paid ? fmt0(r.paid) : r.fee ? "\u2717" : "-", "</td>");
+    }).join("");
+    let pend = 0;
+    for (let j = lastK; j >= 0; j--) if (all[j][s.id]) {
+      pend = all[j][s.id].close;
+      break;
+    }
+    return '<tr><td class="l"><button class="pbtn" data-act="stu" data-id="'.concat(s.id, '">').concat(esc(s.name), '</button> <span class="mute" style="font-size:12px">').concat(esc(className(S, s.cls)), "</span></td>").concat(cells, "<td><b>").concat(rs(tot), '</b></td><td class="').concat(pend > 0 ? "warn" : "", '">').concat(pend > 0 ? rs(pend) : "-", "</td></tr>");
+  }).join(""), '\n    </tbody></table></div><p class="hint" style="margin-top:8px">\u2717 = \u0B95\u0B9F\u0BCD\u0B9F\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / not paid \xB7 \xB7 = \u0B85\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0B9A\u0BC7\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / not enrolled</p></div>');
+  const owe = st.students.filter((s) => visibleClass(s) && !s.left).map((s) => {
+    let pend = null;
+    for (let j = all.length - 1; j >= 0; j--) if (all[j][s.id]) {
+      pend = all[j][s.id].close;
+      break;
+    }
+    return { s, pend: pend === null ? num(s.old) : pend };
+  }).filter((x) => x.pend > 0);
+  h += '<div class="card"><h2>\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BCD <small>/ Pending fees list ('.concat(owe.length, ") \u2014 ").concat(rs(owe.reduce((t, x) => t + x.pend, 0)), "</small></h2>\n    ").concat(owe.length ? '<div class="scroll"><table><tbody>'.concat(owe.map(({ s, pend }) => '<tr><td class="l"><button class="pbtn" data-act="stu" data-id="'.concat(s.id, '">').concat(esc(s.name), '</button> <span class="mute" style="font-size:12px">').concat(esc(className(S, s.cls)), '</span></td><td class="warn"><b>').concat(rs(pend), '</b></td>\n      <td class="noprint" style="text-align:center"><button class="btn ghost sm" data-act="remind" data-id="').concat(s.id, '">\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1 / Remind</button></td></tr>')).join(""), "</tbody></table></div>") : '<p class="ok">\u2705 \u0B8E\u0BB2\u0BCD\u0BB2\u0BCB\u0BB0\u0BC1\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BA9\u0BB0\u0BCD / Everyone has paid.</p>', "</div>");
+  const attMs = [...new Set(Object.keys(S.att || {}).filter((d) => d.slice(0, 4) === String(repYear)).map((d) => d.slice(0, 7)))].sort();
+  if (attMs.length) {
+    const ss = st.students.filter((s) => visibleClass(s) && attMs.some((ym) => {
+      const x = attMonth(S, s.id, ym);
+      return x.p + x.a;
+    }));
+    h += '<div class="card"><h2>\u{1F4C5} \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 <small>/ Attendance (\u0BB5\u0BA8\u0BCD\u0BA4 \u0BA8\u0BBE\u0BB3\u0BCD / days present \xF7 marked)</small></h2><div class="scroll"><table><thead><tr><th class="l">\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student</th>'.concat(attMs.map((ym) => "<th>".concat(mShort(ym), "</th>")).join(""), "</tr></thead><tbody>\n      ").concat(ss.map((s) => '<tr><td class="l"><button class="pbtn" data-act="stu" data-id="'.concat(s.id, '">').concat(esc(s.name), "</button></td>").concat(attMs.map((ym) => {
+      const x = attMonth(S, s.id, ym);
+      return '<td class="'.concat(x.a ? "warn" : "", '">').concat(x.p + x.a ? x.p + "/" + (x.p + x.a) : "-", "</td>");
+    }).join(""), "</tr>")).join(""), "\n      </tbody></table></div></div>");
+  }
+  app.innerHTML = h;
+}
+function receipt(S2, st, ym) {
+  const all = calc(S2), k = monthIdx(ym), r = k >= 0 ? all[k][st.id] : null;
+  const L = ["*".concat(S2.settings.inst, "*"), "\u0B95\u0B9F\u0BCD\u0B9F\u0BA3 \u0BB0\u0B9A\u0BC0\u0BA4\u0BC1 / Fee receipt \u2014 ".concat(mLabel(ym)), "", "\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student: *".concat(st.name, "*"), "\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class: ".concat(className(S2, st.cls)), ""];
+  if (!r) L.push("\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No entry for this month");
+  else {
+    if (r.prev) L.push("\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Previous due: ".concat(rs(r.prev)));
+    L.push("\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fee: ".concat(rs(r.fee)), "\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1 / Paid: *".concat(rs(r.paid), "*").concat(r.on && r.paid ? " (" + dmy(r.on) + ")" : ""));
+    L.push(r.close > 0 ? "\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Balance due: *".concat(rs(r.close), "*") : r.close < 0 ? "\u0BAE\u0BC1\u0BA9\u0BCD\u0BAA\u0BA3\u0BAE\u0BCD / Advance: ".concat(rs(-r.close)) : "\u0BAE\u0BC1\u0BB4\u0BC1\u0BA4\u0BC1\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2705 / Fully paid");
+  }
+  const at = attMonth(S2, st.id, ym);
+  if (at.p + at.a) L.push("", "\u0BB5\u0BB0\u0BC1\u0B95\u0BC8 / Attendance: ".concat(at.p, " \u0BA8\u0BBE\u0BB3\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD / present, ").concat(at.a, " \u0BA8\u0BBE\u0BB3\u0BCD \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / absent"));
+  L.push("", "\u0BA8\u0BA9\u0BCD\u0BB1\u0BBF / Thank you \u{1F64F}");
+  return L.join("\n");
+}
+function waLink(phone, text) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.length === 10) d = "91" + d;
+  else if (d.length === 11 && d[0] === "0") d = "91" + d.slice(1);
+  return "https://wa.me/" + (d.length >= 11 ? d : "") + "?text=" + encodeURIComponent(text);
+}
+const inst = () => S.settings.inst;
+function attCard(st) {
+  const ms = [...new Set(Object.keys(S.att || {}).map((d) => d.slice(0, 7)))].sort().filter((ym) => {
+    const x = attMonth(S, st.id, ym);
+    return x.p + x.a;
+  });
+  if (!ms.length) return "";
+  const absent = Object.keys(S.att).filter((d) => S.att[d][st.id] === 0).sort().reverse().slice(0, 10);
+  return '<div class="card"><h2>\u{1F4C5} \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 <small>/ Attendance</small></h2><div class="scroll"><table><thead><tr><th class="l">\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Month</th><th>\u0BB5\u0BA8\u0BCD\u0BA4\u0BA4\u0BC1 / Present</th><th>\u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Absent</th><th>%</th></tr></thead><tbody>\n    '.concat(ms.map((ym) => {
+    const x = attMonth(S, st.id, ym);
+    return '<tr><td class="l">'.concat(mLabel(ym), '</td><td class="ok">').concat(x.p, '</td><td class="').concat(x.a ? "warn" : "", '">').concat(x.a, "</td><td>").concat(Math.round(100 * x.p / (x.p + x.a)), "%</td></tr>");
+  }).join(""), "\n    </tbody></table></div>").concat(absent.length ? '<p class="hint" style="margin-top:8px">\u0BB5\u0BB0\u0BBE\u0BA4 \u0BA8\u0BBE\u0B9F\u0BCD\u0B95\u0BB3\u0BCD / Absent on: '.concat(absent.map(dmy).join(", "), "</p>") : "", "</div>");
+}
+function remindText(S2, st) {
+  const all = calc(S2);
+  let r = null, ym = "";
+  for (let k = S2.months.length - 1; k >= 0; k--) if (all[k][st.id]) {
+    r = all[k][st.id];
+    ym = S2.months[k].ym;
+    break;
+  }
+  const due = r ? r.close : num(st.old);
+  return [
+    "*".concat(S2.settings.inst, "*"),
+    "\u0B95\u0B9F\u0BCD\u0B9F\u0BA3 \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BB2\u0BCD / Fee reminder".concat(ym ? " \u2014 " + mLabel(ym) : ""),
+    "",
+    "\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student: *".concat(st.name, "* (").concat(className(S2, st.cls), ")"),
+    "\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BA4\u0BCA\u0B95\u0BC8 / Pending amount: *".concat(rs(Math.max(0, due)), "*"),
+    "",
+    "\u0BA4\u0BAF\u0BB5\u0BC1\u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1 \u0BB5\u0BBF\u0BB0\u0BC8\u0BB5\u0BBF\u0BB2\u0BCD \u0B9A\u0BC6\u0BB2\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD. / Kindly pay at the earliest.",
+    "\u0BA8\u0BA9\u0BCD\u0BB1\u0BBF / Thank you \u{1F64F}"
+  ].join("\n");
+}
+function attText(S2, st, d, p) {
+  return ["*".concat(S2.settings.inst, "*"), "\u0BB5\u0BB0\u0BC1\u0B95\u0BC8 / Attendance \u2014 ".concat(dmy(d)), "", p ? "".concat(st.name, " \u0B87\u0BA9\u0BCD\u0BB1\u0BC1 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BCD\u0B95\u0BC1 \u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD \u2705\n").concat(st.name, " was present in class today.") : "".concat(st.name, " \u0B87\u0BA9\u0BCD\u0BB1\u0BC1 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BCD\u0B95\u0BC1 \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 \u274C\n").concat(st.name, " was absent from class today."), "", "\u0BA8\u0BA9\u0BCD\u0BB1\u0BBF / Thank you \u{1F64F}"].join("\n");
+}
+function noteText(S2, st, n) {
+  return ["*".concat(S2.settings.inst, "*"), "\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student: *".concat(st.name, "* (").concat(className(S2, st.cls), ")"), "".concat(dmy(n.d)), "", n.t].join("\n");
+}
+function attMonth(S2, id, ym) {
+  let p = 0, a = 0;
+  Object.keys(S2.att || {}).forEach((d) => {
+    if (d.slice(0, 7) !== ym) return;
+    const v = S2.att[d][id];
+    if (v === 1) p++;
+    else if (v === 0) a++;
+  });
+  return { p, a };
+}
+const sendWa = (phone, text) => window.open(waLink(phone, text), "_blank");
+function renderAtt() {
+  const st = S.settings, ym = attDate.slice(0, 7), day = (S.att || {})[attDate] || {};
+  const list = st.students.filter((s) => activeIn(s, ym) && visibleClass(s));
+  let p = 0, a = 0;
+  list.forEach((s) => {
+    if (day[s.id] === 1) p++;
+    else if (day[s.id] === 0) a++;
+  });
+  let h = '<div class="card"><div class="monthbar">\n    <button class="btn ghost sm" data-act="prevd" title="Previous day">\u25C0</button>\n    <label style="grid-column:span 2">\u0BA4\u0BC7\u0BA4\u0BBF / Date <input type="date" data-act="attdate" value="'.concat(attDate, '" max="').concat(today(), '" style="width:100%"></label>\n    <button class="btn ghost sm" data-act="nextd" title="Next day">\u25B6</button></div>\n    <div class="totals"><div><b class="ok">').concat(p, '</b><span>\u0BB5\u0BA8\u0BCD\u0BA4\u0BB5\u0BB0\u0BCD / Present</span></div><div><b class="warn">').concat(a, "</b><span>\u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD / Absent</span></div>\n      <div><b>").concat(list.length - p - a, "</b><span>\u0B95\u0BC1\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Not marked</span></div><div><b>").concat(list.length, "</b><span>\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</span></div></div></div>").concat(classChips());
+  if (!list.length) {
+    app.innerHTML = h + '<div class="card"><p>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No students. <button class="btn ghost sm" data-view="students">\u{1F465} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD / Add</button></p></div>';
+    return;
+  }
+  h += '<div class="row noprint" style="margin-bottom:10px"><button class="btn ghost sm" data-act="allp">\u2705 \u0BAE\u0BC0\u0BA4\u0BBF \u0B85\u0BA9\u0BC8\u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BA9\u0BB0\u0BCD / Mark rest present</button></div>\n    <p class="hint">P = \u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD / Present \xB7 A = \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Absent \xB7 \u{1F4F2} = \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 WhatsApp / message parent</p>';
+  h += list.map((s) => {
+    const v = day[s.id];
+    return '<div class="att '.concat(v === 1 ? "isP" : v === 0 ? "isA" : "", '"><span class="nm"><button class="pbtn" data-act="stu" data-id="').concat(s.id, '">').concat(esc(s.name), '</button><br><span class="mute" style="font-size:12px">').concat(esc(className(S, s.cls)), '</span></span>\n      <button class="pa p ').concat(v === 1 ? "on" : "", '" data-act="mark" data-id="').concat(s.id, '" data-v="1">P</button><button class="pa a ').concat(v === 0 ? "on" : "", '" data-act="mark" data-id="').concat(s.id, '" data-v="0">A</button>\n      <button class="wab" data-act="attwa" data-id="').concat(s.id, '" title="WhatsApp parent" ').concat(v === 1 || v === 0 ? "" : 'disabled style="opacity:.25"', ">\u{1F4F2}</button></div>");
+  }).join("");
+  h += '<p class="hint" style="margin-top:10px">WhatsApp \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD \u0BA4\u0BA9\u0BBF\u0BAF\u0BBE\u0B95 \u0BA4\u0BBF\u0BB1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD \u2014 \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD. / WhatsApp opens for each parent; press Send there.</p>';
+  app.innerHTML = h;
+}
+function renderStudent() {
+  const st = S.settings.students.find((s) => s.id === person) || S.settings.students[0];
+  if (!st) {
+    view = "students";
+    return render();
+  }
+  person = st.id;
+  const all = calc(S), ks = S.months.map((m, k) => ({ m, k, r: all[k][st.id] })).filter((x) => x.r);
+  if (!slipYm || !ks.some((x) => x.m.ym === slipYm)) slipYm = ks.length ? ks[ks.length - 1].m.ym : "";
+  let tf = 0, tp = 0;
+  const body = ks.map(({ m, r }) => {
+    tf += r.fee;
+    tp += r.paid;
+    return '<tr><td class="l">'.concat(mLabel(m.ym), "</td><td>").concat(rs(r.fee), "</td><td><b>").concat(r.paid ? rs(r.paid) : '<span class="warn">\u2717</span>', "</b></td><td>").concat(r.paid ? dmy(r.on) : "", '</td><td class="').concat(r.close > 0 ? "warn" : "ok", '">').concat(r.close > 0 ? rs(r.close) : r.close < 0 ? "+" + rs(-r.close) : "\u2713", "</td></tr>");
+  }).join("");
+  const bal = ks.length ? ks[ks.length - 1].r.close : num(st.old);
+  app.innerHTML = '<div class="card">\n    <div class="row noprint" style="justify-content:space-between"><button class="btn ghost sm" data-act="back">\u2190 \u0BA4\u0BBF\u0BB0\u0BC1\u0BAE\u0BCD\u0BAA / Back</button>\n      <label>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD / Student <select data-act="pickstu">'.concat(S.settings.students.map((s) => '<option value="'.concat(s.id, '" ').concat(s.id === st.id ? "selected" : "", ">").concat(esc(s.name), " \u2014 ").concat(esc(className(S, s.cls)), "</option>")).join(""), '</select></label></div>\n    <h2 style="margin-top:12px">').concat(esc(st.name), " <small>\xB7 ").concat(esc(className(S, st.cls)), '</small></h2>\n    <p class="mute" style="margin-top:0">').concat(st.phone ? "\u{1F4F1} " + esc(st.phone) + " \xB7 " : "", "\u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4\u0BA4\u0BC1 / Joined: ").concat(st.join ? mLabel(st.join) : "-").concat(st.left ? " \xB7 \u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BA4\u0BC1 / Left: " + mLabel(st.left) + (st.leftNote ? " (" + esc(st.leftNote) + ")" : "") : "").concat(num(st.old) ? " \xB7 \u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Old pending: " + rs(num(st.old)) : "", '</p>\n    <div class="totals"><div><b>').concat(rs(tp), "</b><span>\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1 / Total paid</span></div><div><b>").concat(rs(tf), '</b><span>\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Total fees</span></div>\n      <div><b class="').concat(bal > 0 ? "warn" : "ok", '">').concat(bal > 0 ? rs(bal) : bal < 0 ? "+" + rs(-bal) : "\u2713", "</b><span>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Pending now</span></div><div><b>").concat(ks.filter((x) => x.r.paid).length, " / ").concat(ks.length, '</b><span>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Months paid</span></div></div>\n    <h3>\u0BAE\u0BBE\u0BA4 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 / Month-wise</h3>\n    <div class="scroll"><table><thead><tr><th class="l">\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Month</th><th>\u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fee</th><th>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1 / Paid</th><th>\u0BA4\u0BC7\u0BA4\u0BBF / Date</th><th>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Balance</th></tr></thead>\n    <tbody>').concat(body || '<tr><td class="l mute" colspan="5">\u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No entries yet</td></tr>', '</tbody>\n    <tfoot><tr><td class="l">\u0BAE\u0BCA\u0BA4\u0BCD\u0BA4\u0BAE\u0BCD / Total</td><td>').concat(rs(tf), "</td><td>").concat(rs(tp), "</td><td></td><td>").concat(bal > 0 ? rs(bal) : "", "</td></tr></tfoot></table></div></div>\n  ").concat(ks.length ? '<div class="card noprint"><h2>\u{1F4F2} WhatsApp \u0BB0\u0B9A\u0BC0\u0BA4\u0BC1 / Receipt</h2><div class="row">\n    <label>\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Month <select data-act="slipm">'.concat(ks.map(({ m }) => '<option value="'.concat(m.ym, '" ').concat(m.ym === slipYm ? "selected" : "", ">").concat(mLabel(m.ym), "</option>")).join(""), '</select></label>\n    <button class="btn" data-act="wa">\u{1F4F2} WhatsApp-\u0BB2\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Send</button>').concat(navigator.share ? '<button class="btn ghost" data-act="share">\u2197 Share</button>' : "", '\n    <button class="btn ghost" data-act="print">\u{1F5A8} Print</button></div>\n    ').concat(st.phone ? "" : '<p class="hint" style="margin-top:8px">Phone \u0B8E\u0BA3\u0BCD \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 \u2014 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0B95\u0BCD\u0B95\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD \xB7 No phone number: add it in Students.</p>', "</div>") : "", "\n  ").concat(bal > 0 ? '<div class="card noprint"><h2>\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BB2\u0BCD <small>/ Fee reminder</small></h2><p>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Pending: <b class="warn">'.concat(rs(bal), '</b></p><button class="btn" data-act="remind" data-id="').concat(st.id, '">\u{1F4F2} \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Send to parent</button></div>') : "", "\n  ").concat(attCard(st), '\n  <div class="card"><h2>\u{1F4DD} \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD <small>/ Notes about the student</small></h2>\n    <p class="hint">\u0BAA\u0B9F\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1, \u0BA8\u0B9F\u0BA4\u0BCD\u0BA4\u0BC8, \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0BAE\u0BA4\u0BBF\u0BAA\u0BCD\u0BAA\u0BC6\u0BA3\u0BCD \u0BAA\u0BCB\u0BA9\u0BCD\u0BB1\u0BB5\u0BC8 \u2014 \u0B8E\u0BB4\u0BC1\u0BA4\u0BBF \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 WhatsApp \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD. / Progress, behaviour, test marks \u2014 write and send to the parent.</p>\n    <textarea id="note-t" placeholder="\u0B8E.\u0B95\u0BBE. / e.g. Unit test: Maths 45/50. \u0BA8\u0BA9\u0BCD\u0BB1\u0BBE\u0B95 \u0BAA\u0B9F\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BBE\u0BB0\u0BCD."></textarea>\n    <div class="row" style="margin-top:8px"><button class="btn" data-act="addnote">\u{1F4BE} \u0B9A\u0BC7\u0BAE\u0BBF / Save</button><button class="btn ghost" data-act="addnote" data-send="1">\u{1F4BE}\u{1F4F2} \u0B9A\u0BC7\u0BAE\u0BBF\u0BA4\u0BCD\u0BA4\u0BC1 \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Save &amp; send</button></div>\n    ').concat((st.notes || []).slice().reverse().map((n, j) => {
+    const x = st.notes.length - 1 - j;
+    return '<div class="note"><div class="d">'.concat(dmy(n.d), '</div><div style="white-space:pre-wrap">').concat(esc(n.t), '</div>\n      <div class="noprint"><button class="btn ghost sm" data-act="notewa" data-x="').concat(x, '">\u{1F4F2} WhatsApp</button> <button class="linkbtn" data-act="delnote" data-x="').concat(x, '">\u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1 / Delete</button></div></div>');
+  }).join(""), "\n  </div>");
+}
+function renderStudents() {
+  const st = S.settings, C = st.classes;
+  const cnt = (id) => st.students.filter((s) => s.cls === id).length;
+  const clsSel = (attr, v) => "<select ".concat(attr, ">").concat(C.map((c) => '<option value="'.concat(c.id, '" ').concat(c.id === v ? "selected" : "", ">").concat(esc(c.name), "</option>")).join(""), "</select>");
+  let h = '<div class="card"><h2>\u0BA8\u0BBF\u0BB1\u0BC1\u0BB5\u0BA9\u0BAE\u0BCD <small>/ Institution</small></h2>\n    <label>\u0BA8\u0BBF\u0BB1\u0BC1\u0BB5\u0BA9\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BCD / Institution name <input data-s="inst" value="'.concat(esc(st.inst), '"></label></div>\n  <div class="card"><h2>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / \u0BAA\u0BBF\u0BB0\u0BBF\u0BB5\u0BC1 <small>/ Classes &amp; batches (').concat(C.length, ')</small></h2>\n    <p class="hint">\u0B8E.\u0B95\u0BBE. / e.g. 9th, 10th, 12th Maths, Silambam, Dance, Keyboard \u2014 Evening batch</p>\n    ').concat(C.map((c) => '<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-c="name" data-id="'.concat(c.id, '" value="').concat(esc(c.name), '" style="flex:1;min-width:0">\n      <span class="tag">').concat(cnt(c.id), " \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD</span>").concat(cnt(c.id) ? "" : '<button class="linkbtn" data-act="delcls" data-id="'.concat(c.id, '">\u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1 / Delete</button>'), "</div>")).join(""), '\n    <div class="row" style="flex-wrap:nowrap"><input id="newcls" placeholder="\u0BAA\u0BC1\u0BA4\u0BBF\u0BAF \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / New class (e.g. 10th)" style="flex:1;min-width:0"><button class="btn" data-act="addcls">+ \u0B9A\u0BC7\u0BB0\u0BCD / Add</button></div></div>');
+  if (C.length) {
+    h += '<div class="card" id="addcard"><h2>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD <small>/ Add student</small></h2><div class="row">\n      <label>\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD / Name <input id="ns-name"></label>\n      <label>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class '.concat(clsSel('id="ns-cls"', cls || (st.lastCls && C.some((c) => c.id === st.lastCls) ? st.lastCls : C[0].id)), '</label>\n      <label>Phone / WhatsApp <input id="ns-phone" inputmode="tel"></label>\n      <label>\u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Joined month <span class="row" style="flex-wrap:nowrap;gap:6px">').concat(ymSelects("data-ns", S.months.length ? curYm : thisYm()), '</span></label>\n      <label>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Old pending (\u0BB5\u0BBF\u0BB0\u0BC1\u0BAA\u0BCD\u0BAA\u0BAE\u0BCD / optional) <input id="ns-old" inputmode="numeric" placeholder="0"></label>\n    </div><p><button class="btn" data-act="addstu">+ \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD / Add student</button> <span id="ns-msg" class="ok"></span></p></div>');
+    h += '<div class="card"><h2>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BCD <small>/ Students ('.concat(st.students.length, ")</small></h2>").concat(classChips(), "\n      ").concat(st.students.length > 8 ? '<input class="search" data-act="q2" placeholder="\u{1F50D} \u0BA4\u0BC7\u0B9F\u0BC1 / Search">' : "", "\n      ").concat(st.students.filter(visibleClass).map((s) => '<details class="ed" data-name="'.concat(esc(s.name.toLowerCase()), '"><summary><span style="min-width:0"><b>').concat(esc(s.name), '</b><br><span class="mute" style="font-size:12px">').concat(esc(className(S, s.cls))).concat(s.phone ? " \xB7 \u{1F4F1} " + esc(s.phone) : "", "</span></span>\n        ").concat(s.left ? '<span class="tag left">\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BA4\u0BC1 / Left '.concat(mShort(s.left), "</span>") : "", "</summary>").concat(s.left && s.leftNote ? '<p class="hint" style="padding:0 12px">'.concat(esc(s.leftNote), "</p>") : "", '<div class="body"><div class="row">\n        <label>\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD / Name <input data-st="name" data-id="').concat(s.id, '" value="').concat(esc(s.name), '"></label>\n        <label>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class ').concat(clsSel('data-st="cls" data-id="'.concat(s.id, '"'), s.cls), '</label>\n        <label>Phone / WhatsApp <input data-st="phone" data-id="').concat(s.id, '" value="').concat(esc(s.phone || ""), '" inputmode="tel"></label>\n        <label>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Old pending <input data-st="old" data-id="').concat(s.id, '" value="').concat(esc(s.old || ""), '" inputmode="numeric" placeholder="0"></label>\n        <label>\u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Joined <span class="row" style="flex-wrap:nowrap;gap:6px">').concat(ymSelects('data-id="'.concat(s.id, '" data-sj'), s.join || thisYm()), '</span></label>\n        <label>\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD / Left from <span class="row" style="flex-wrap:nowrap;gap:6px">').concat(ymSelects('data-id="'.concat(s.id, '" data-sl'), s.left || "", true), '</span></label>\n        <label style="flex:1 1 100%">\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0B95\u0BBE\u0BB0\u0BA3\u0BAE\u0BCD / \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1 \u2014 Reason / details <input data-st="leftNote" data-id="').concat(s.id, '" value="').concat(esc(s.leftNote || ""), '" placeholder="\u0B8E.\u0B95\u0BBE. \u0BB5\u0BC7\u0BB1\u0BC1 \u0B8A\u0BB0\u0BCD \u0B9A\u0BC6\u0BA9\u0BCD\u0BB1\u0BBE\u0BB0\u0BCD / moved to another town"></label>\n        </div><p class="hint" style="margin-top:8px">\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0B85\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0B95\u0BCD\u0B95\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BB5\u0BB0\u0BAE\u0BBE\u0B9F\u0BCD\u0B9F\u0BBE\u0BB0\u0BCD. From the "left" month the student is no longer listed.</p>\n        <div class="row"><button class="btn ghost sm" data-act="stu" data-id="').concat(s.id, '">\u{1F4C4} \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 / Report</button><button class="linkbtn" data-act="delstu" data-id="').concat(s.id, '">\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1 / Delete student</button></div></div></details>')).join("") || '<p class="mute">\u0B87\u0BA9\u0BCD\u0BA9\u0BC1\u0BAE\u0BCD \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No students yet.</p>', "\n    </div>");
+  } else h += '<div class="card"><p>\u{1F446} \u0BAE\u0BC1\u0BA4\u0BB2\u0BBF\u0BB2\u0BCD \u0B92\u0BB0\u0BC1 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD. <span class="mute">First add a class.</span></p></div>';
+  const inApp = /(^|; )fees_app=1/.test(document.cookie);
+  h += '<div class="card"><h2>\u0B95\u0BA3\u0B95\u0BCD\u0B95\u0BC1 <small>/ Account</small></h2>\n    <p>'.concat(paidUntil ? "".concat(trial ? "\u{1F381} \u0B87\u0BB2\u0BB5\u0B9A \u0B9A\u0BCB\u0BA4\u0BA9\u0BC8 / Free trial" : "\u2705 \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAA\u0B9F\u0BBF / Valid till", ": <b>").concat(new Date(paidUntil).toLocaleDateString("en-IN"), "</b>") : "", '</p>\n    <div class="row">').concat(inApp ? "" : '<a class="btn ghost" href="/pay">\u{1F4B3} \u0B9A\u0BA8\u0BCD\u0BA4\u0BBE \u0BAA\u0BC1\u0BA4\u0BC1\u0BAA\u0BCD\u0BAA\u0BBF / Renew</a>', '\n      <a class="btn ghost" href="/change-password">\u{1F511} Password \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1\u0BC1 / Change</a>\n      <form action="/api/auth/logout" method="post" style="margin:0"><button class="btn danger">\u0BB5\u0BC6\u0BB3\u0BBF\u0BAF\u0BC7\u0BB1\u0BC1 / Logout</button></form></div>\n    ').concat(inApp ? "" : '<p class="hint" style="margin-top:12px">\u{1F4F1} App \u0BAA\u0BCB\u0BB2 \u0BAA\u0BAF\u0BA9\u0BCD\u0BAA\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 / Use like an app: Chrome (\u22EE) \u2192 <b>Add to Home screen</b>. iPhone Safari: Share \u2192 <b>Add to Home Screen</b>.</p>', '</div>\n  <div class="card"><h2>\u0B95\u0BBE\u0BAA\u0BCD\u0BAA\u0BC1 <small>/ Backup</small></h2>\n    <p class="mute">\u0BA4\u0BB0\u0BB5\u0BC1 online-\u0B87\u0BB2\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BC1\u0B95\u0BBF\u0BB1\u0BA4\u0BC1. Data is saved online automatically; you can also keep a backup file.</p>\n    <div class="row"><button class="btn" data-act="export">\u2B07 Backup \u0BAA\u0BA4\u0BBF\u0BB5\u0BBF\u0BB1\u0B95\u0BCD\u0B95\u0BC1 / Download</button>\n    <label class="btn ghost" style="flex-direction:row;cursor:pointer;color:var(--accent)">\u2B06 Backup \u0BAE\u0BC0\u0B9F\u0BCD\u0B9F\u0BC6\u0B9F\u0BC1 / Restore<input type="file" accept=".json" data-act="import" hidden></label></div></div>');
+  app.innerHTML = h;
+}
+function renderHelp() {
+  const sec = (t, b, open) => "<details".concat(open ? " open" : "", "><summary>").concat(t, '</summary><div class="hb">').concat(b, "</div></details>");
+  app.innerHTML = '<div class="help"><div class="card"><h2>\u0B89\u0BA4\u0BB5\u0BBF <small>/ How to use</small></h2><p class="mute" style="margin:0">\u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAA\u0B95\u0BC1\u0BA4\u0BBF\u0BAF\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 \u0BAA\u0B9F\u0BBF\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD \xB7 Tap a section to read.</p></div>\n  '.concat(sec("1. \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add classes", '<ol><li><b>\u{1F465} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD</b> tab \u2192 <b>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / \u0BAA\u0BBF\u0BB0\u0BBF\u0BB5\u0BC1</b>-\u0BB2\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BCD type \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1 <b>+ \u0B9A\u0BC7\u0BB0\u0BCD</b>.<div class="en">Students tab \u2192 type a class name (9th, 10th, Silambam, Dance\u2026) \u2192 Add.</div></li>\n    <li>\u0BAA\u0BC6\u0BAF\u0BB0\u0BC8 \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1 \u0B85\u0BA4\u0BC7 box-\u0BB2\u0BCD type \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD. <div class="en">To rename, just edit the box.</div></li></ol>', true), "\n  ").concat(sec("2. \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add students", '<ol><li>\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1, Phone (WhatsApp), \u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 <b>+ \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD</b>.<div class="en">Name, class, phone, joined month \u2192 Add student.</div></li>\n    <li>App-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD\u0BAA\u0BC7 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B87\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD <b>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD, \u0B85\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 <b>\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b> \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD (\u0BAA\u0BB4\u0BC8\u0BAF \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BCD \u0B87\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD).<div class="en">Student stopped? Open them and choose the Left from month \u2014 old records stay.</div></li></ol>'), "\n  ").concat(sec("3. \u0BAE\u0BBE\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 / Enter monthly fees", '<ol><li><b>\u{1F4DD} \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD</b> tab \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0BB5\u0BB0\u0BC1\u0B9F\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BC1</b>.<div class="en">Collect tab \u2192 choose month &amp; year \u2192 Start.</div></li>\n    <li><b>\u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b>: \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BBF\u0BA9\u0BCD <b>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD</b> type \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD. \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0B99\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0B85\u0BA4\u0BC7 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD <span class="ok"><b>\u0BAA\u0B9A\u0BCD\u0B9A\u0BC8</b></span> \u0BA8\u0BBF\u0BB1\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">First month: type each student\'s fee. Later months fill it automatically (green). Type to change it.</div></li>\n    <li>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC8 <b>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD. \u0BAE\u0BC1\u0BB4\u0BC1\u0BB5\u0BA4\u0BC1\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD <b>\u2713 \u0BAE\u0BC1\u0BB4\u0BC1</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Enter the amount received in Paid, or press \u2713 Full for the full due.</div></li>\n    <li>\u0BAE\u0BC0\u0BA4\u0BBF \u0BA4\u0BCA\u0B95\u0BC8 \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB1\u0BCD\u0B95\u0BC1 <b>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>\u0BAF\u0BBE\u0B95 \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD.<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>\n    <div class="tip">\u0BAE\u0BC7\u0BB2\u0BC7: \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD (Collected), \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD (Fees), \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (Pending), \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB5\u0BB0\u0BCD \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8.</div>'), "\n  ").concat(sec("4. \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 / Reports", '<ol><li><b>\u{1F4CA} \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8</b>: \u0BAE\u0BBE\u0BA4 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95, \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95.<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0BA4\u0BA9\u0BBF \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 (\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1, \u0BA4\u0BC7\u0BA4\u0BBF, \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8).<div class="en">Tap a student\'s name for their month-by-month report.</div></li>\n    <li>\u{1F5A8} Print \u0BAE\u0BC2\u0BB2\u0BAE\u0BCD PDF \u0B86\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BBE\u0BAE\u0BCD.<div class="en">Use Print to save as PDF.</div></li></ol>'), "\n  ").concat(sec("5. WhatsApp \u0BB0\u0B9A\u0BC0\u0BA4\u0BC1 / Receipt", "<ol><li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u{1F4F2} WhatsApp-\u0BB2\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1</b>.<div class=\"en\">Student report \u2192 pick month \u2192 Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>"), "\n  ").concat(sec("6. \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 / Attendance", '<ol><li><b>\u{1F4C5} \u0BB5\u0BB0\u0BC1\u0B95\u0BC8</b> tab \u2192 \u0BA4\u0BC7\u0BA4\u0BBF \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD <b>P</b> (\u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD) / <b>A</b> (\u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8).<div class="en">Attendance tab \u2192 pick date \u2192 tap P (present) or A (absent) for each student.</div></li>\n    <li>\u0BAA\u0BC6\u0BB0\u0BC1\u0BAE\u0BCD\u0BAA\u0BBE\u0BB2\u0BCB\u0BB0\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1 A \u0BAA\u0BCB\u0B9F\u0BCD\u0B9F\u0BC1, <b>\u0BAE\u0BC0\u0BA4\u0BBF \u0B85\u0BA9\u0BC8\u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BA9\u0BB0\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Mark the absent ones, then press Mark rest present.</div></li>\n    <li><b>\u{1F4F2}</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 \u201C\u0B87\u0BA9\u0BCD\u0BB1\u0BC1 \u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD / \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8\u201D WhatsApp \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD.<div class="en">Press \u{1F4F2} to tell the parent their child was present / absent today.</div></li>\n    <li>\u0BAE\u0BBE\u0BA4 \u0BB0\u0B9A\u0BC0\u0BA4\u0BBF\u0BB2\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">The monthly receipt also shows attendance.</div></li></ol>'), "\n  ").concat(sec("7. \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BB2\u0BCD &amp; \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD / Reminders &amp; notes", '<ol><li>\u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 <b>\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1</b> \u2014 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC1\u0B9F\u0BA9\u0BCD \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 WhatsApp.<div class="en">Unpaid student? Press Send fee reminder \u2014 the parent gets the pending amount on WhatsApp.</div></li>\n    <li><b>\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BB5\u0BB0\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">Pending only shows just the students who still owe.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8\u0BAF\u0BBF\u0BB2\u0BCD <b>\u{1F4DD} \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD</b> \u2014 \u0BAE\u0BA4\u0BBF\u0BAA\u0BCD\u0BAA\u0BC6\u0BA3\u0BCD, \u0BA8\u0B9F\u0BA4\u0BCD\u0BA4\u0BC8 \u0B8E\u0BB4\u0BC1\u0BA4\u0BBF \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD.<div class="en">Student report \u2192 Notes: write marks / progress and send to the parent.</div></li></ol>'), "\n  ").concat(sec("8. \u0B9A\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BCD / Problems", '<ol><li>\u201CInternet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8\u201D \u0B8E\u0BA9\u0BCD\u0BB1\u0BBE\u0BB2\u0BCD \u2014 \u0B87\u0BA3\u0BC8\u0BA8\u0BCD\u0BA4\u0BB5\u0BC1\u0B9F\u0BA9\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BC1\u0BAE\u0BCD.<div class="en">\u201COffline\u201D \u2014 it saves automatically when internet is back.</div></li>\n    <li>\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BBF\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD: \u0B85\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 \u0B95\u0BC0\u0BB4\u0BC7 <b>\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1</b>.<div class="en">Started a wrong month? Open it \u2192 Delete this month (bottom).</div></li>\n    <li>\u0B9A\u0BA8\u0BCD\u0BA4\u0BC7\u0B95\u0BAE\u0BCD? <a href="/feedback">Feedback</a> / <a href="/contact">Contact</a>.</li></ol>'), "\n  </div>");
+}
+function render() {
+  document.getElementById("title").textContent = S.settings.inst + " \u2014 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fees";
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === view || view === "student" && b.dataset.view === "report"));
+  ({ entry: renderEntry, report: renderReport, students: renderStudents, student: renderStudent, help: renderHelp, att: renderAtt })[view]();
+}
+const stuById = (id) => S.settings.students.find((s) => s.id === id);
+const filterList = (sel, q) => {
+  q = q.trim().toLowerCase();
+  document.querySelectorAll(sel).forEach((el) => {
+    el.style.display = !q || el.dataset.name.includes(q) ? "" : "none";
+  });
+};
+document.addEventListener("input", (e) => {
+  const t = e.target, id = t.dataset.id, v = t.value;
+  if (t.dataset.act === "q") return filterList(".stu", v);
+  if (t.dataset.act === "q2") return filterList("details.ed", v);
+  if (t.dataset.s) {
+    S.settings[t.dataset.s] = v;
+    document.getElementById("title").textContent = v + " \u2014 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fees";
+    save();
+    return;
+  }
+  if (t.dataset.c) {
+    const c = S.settings.classes.find((c2) => c2.id === id);
+    if (c) {
+      c.name = v;
+      save();
+    }
+    return;
+  }
+  if (t.dataset.st && t.tagName === "INPUT") {
+    const s = stuById(id);
+    if (s) {
+      s[t.dataset.st] = t.dataset.st === "name" ? v : v.trim();
+      save();
+    }
+    return;
+  }
+  const f = t.dataset.f;
+  if (!f) return;
+  const m = S.months[monthIdx(curYm)];
+  if (!m) return;
+  if (f === "old") {
+    const s = stuById(id);
+    if (s) s.old = v.trim();
+  } else if (f === "fee") {
+    m.fee = m.fee || {};
+    if (v.trim()) m.fee[id] = v.trim();
+    else delete m.fee[id];
+  } else if (f === "paid") {
+    m.paid = m.paid || {};
+    m.on = m.on || {};
+    if (v.trim()) {
+      m.paid[id] = v.trim();
+      if (!m.on[id]) m.on[id] = today();
+    } else {
+      delete m.paid[id];
+      delete m.on[id];
+    }
+  }
+  save();
+  updateEntry();
+});
+document.addEventListener("change", (e) => {
+  const t = e.target, id = t.dataset.id;
+  if (t.dataset.cur) {
+    const [y, mo] = curYm.split("-");
+    curYm = t.dataset.cur === "m" ? "".concat(y, "-").concat(String(num(t.value)).padStart(2, "0")) : "".concat(t.value, "-").concat(mo);
+    render();
+    return;
+  }
+  if (t.dataset.act === "attdate") {
+    if (t.value) {
+      attDate = t.value;
+      render();
+    }
+    return;
+  }
+  if (t.dataset.act === "repyear") {
+    repYear = num(t.value);
+    render();
+    return;
+  }
+  if (t.dataset.act === "pickstu") {
+    person = t.value;
+    render();
+    return;
+  }
+  if (t.dataset.act === "slipm") {
+    slipYm = t.value;
+    return;
+  }
+  if (t.dataset.st === "cls") {
+    const s = stuById(id);
+    if (s) {
+      s.cls = t.value;
+      save();
+    }
+    return;
+  }
+  if (t.dataset.sj || t.dataset.sl) {
+    const s = stuById(id);
+    if (!s) return;
+    const box = t.parentElement, sm = box.querySelector("select[data-" + (t.dataset.sj ? "sj" : "sl") + '="m"]'), sy = box.querySelector("select[data-" + (t.dataset.sj ? "sj" : "sl") + '="y"]');
+    if (t.dataset.sl && (!sm.value || !sy.value)) {
+      if (!sm.value && !sy.value) {
+        s.left = "";
+        save();
+        render();
+      }
+      return;
+    }
+    const v = "".concat(sy.value, "-").concat(String(num(sm.value)).padStart(2, "0"));
+    if (t.dataset.sj) s.join = v;
+    else s.left = v;
+    save();
+    render();
+    return;
+  }
+  if (t.dataset.act === "import" && t.files[0]) {
+    t.files[0].text().then((txt) => {
+      try {
+        const d = JSON.parse(txt);
+        if (!d.settings || !Array.isArray(d.months) || !Array.isArray(d.settings.students)) throw 0;
+        S = d;
+        save();
+        render();
+        alert("Backup \u0BAE\u0BC0\u0B9F\u0BCD\u0B9F\u0BC6\u0B9F\u0BC1\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Restored");
+      } catch (err) {
+        alert("\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 Backup \u0B95\u0BCB\u0BAA\u0BCD\u0BAA\u0BC1 / Invalid backup file");
+      }
+    });
+  }
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-view],[data-act]");
+  if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
+  if (b.dataset.view) {
+    view = b.dataset.view;
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  const a = b.dataset.act, id = b.dataset.id, st = S.settings;
+  if (a === "prevm" || a === "nextm") {
+    curYm = addYm(curYm, a === "prevm" ? -1 : 1);
+    render();
+  } else if (a === "startm") startMonth(curYm);
+  else if (a === "delm" && confirm("".concat(mLabel(curYm), " \u2014 \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this month's entries?"))) {
+    S.months.splice(monthIdx(curYm), 1);
+    save();
+    render();
+  } else if (a === "full") {
+    const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k];
+    if (r.need && !isSet((m.fee || {})[id])) {
+      const f = document.querySelector('[data-f="fee"][data-id="'.concat(id, '"]'));
+      f.focus();
+      f.placeholder = "\u0BAE\u0BC1\u0BA4\u0BB2\u0BBF\u0BB2\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / fee first";
+      return;
+    }
+    const due = Math.max(0, r.prev + r.fee);
+    const p = document.querySelector('[data-f="paid"][data-id="'.concat(id, '"]'));
+    p.value = due ? String(due) : "";
+    p.dispatchEvent(new Event("input", { bubbles: true }));
+  } else if (a === "cls") {
+    cls = id;
+    render();
+  } else if (a === "unpaid") {
+    unpaidOnly = !unpaidOnly;
+    render();
+  } else if (a === "remind") {
+    const s = stuById(id);
+    sendWa(s.phone, remindText(S, s));
+  } else if (a === "prevd" || a === "nextd") {
+    const d = /* @__PURE__ */ new Date(attDate + "T12:00:00");
+    d.setDate(d.getDate() + (a === "prevd" ? -1 : 1));
+    const v = "".concat(d.getFullYear(), "-").concat(String(d.getMonth() + 1).padStart(2, "0"), "-").concat(String(d.getDate()).padStart(2, "0"));
+    if (v <= today()) {
+      attDate = v;
+      render();
+    }
+  } else if (a === "mark") {
+    S.att = S.att || {};
+    const day = S.att[attDate] = S.att[attDate] || {}, v = num(b.dataset.v);
+    if (day[id] === v) delete day[id];
+    else day[id] = v;
+    if (!Object.keys(day).length) delete S.att[attDate];
+    save();
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  } else if (a === "allp") {
+    S.att = S.att || {};
+    const day = S.att[attDate] = S.att[attDate] || {};
+    st.students.filter((s) => activeIn(s, attDate.slice(0, 7)) && visibleClass(s) && !(s.id in day)).forEach((s) => {
+      day[s.id] = 1;
+    });
+    save();
+    render();
+  } else if (a === "attwa") {
+    const s = stuById(id), v = ((S.att || {})[attDate] || {})[id];
+    if (v === 1 || v === 0) sendWa(s.phone, attText(S, s, attDate, v === 1));
+  } else if (a === "addnote") {
+    const s = stuById(person), ta = document.getElementById("note-t"), txt = ta.value.trim();
+    if (!txt) {
+      ta.focus();
+      return;
+    }
+    const n = { d: today(), t: txt };
+    (s.notes = s.notes || []).push(n);
+    save();
+    if (b.dataset.send) sendWa(s.phone, noteText(S, s, n));
+    render();
+  } else if (a === "notewa") {
+    const s = stuById(person);
+    sendWa(s.phone, noteText(S, s, s.notes[num(b.dataset.x)]));
+  } else if (a === "delnote" && confirm("\u0B87\u0BA8\u0BCD\u0BA4 \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this note?")) {
+    const s = stuById(person);
+    s.notes.splice(num(b.dataset.x), 1);
+    save();
+    render();
+  } else if (a === "addcls") {
+    const inp = document.getElementById("newcls"), n = inp.value.trim();
+    if (!n) {
+      inp.focus();
+      return;
+    }
+    st.classes.push({ id: uid("c"), name: n });
+    save();
+    render();
+    document.getElementById("newcls").focus();
+  } else if (a === "delcls" && confirm("\u0B87\u0BA8\u0BCD\u0BA4 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this class?")) {
+    st.classes = st.classes.filter((c) => c.id !== id);
+    if (cls === id) cls = "";
+    save();
+    render();
+  } else if (a === "addstu") {
+    const name = document.getElementById("ns-name").value.trim();
+    if (!name) {
+      document.getElementById("ns-name").focus();
+      return;
+    }
+    const c = document.getElementById("ns-cls").value, mo = document.querySelector('[data-ns="m"]').value, y = document.querySelector('[data-ns="y"]').value;
+    st.students.push({ id: uid("s"), name, cls: c, phone: document.getElementById("ns-phone").value.trim(), join: "".concat(y, "-").concat(String(num(mo)).padStart(2, "0")), left: "", old: document.getElementById("ns-old").value.trim() });
+    st.lastCls = c;
+    save();
+    render();
+    document.getElementById("ns-msg").textContent = "\u2713 ".concat(name, " \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 / added");
+    document.getElementById("ns-name").focus();
+  } else if (a === "delstu") {
+    const s = stuById(id);
+    if (s && confirm("".concat(s.name, ' \u2014 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0B8E\u0BB2\u0BCD\u0BB2\u0BBE \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this student and all their entries?\n(\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD "\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD" \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD / If they only stopped, set "Left from" instead.)'))) {
+      st.students = st.students.filter((x) => x.id !== id);
+      S.months.forEach((m) => ["fee", "paid", "on"].forEach((f) => {
+        if (m[f]) delete m[f][id];
+      }));
+      Object.keys(S.att || {}).forEach((d) => {
+        delete S.att[d][id];
+        if (!Object.keys(S.att[d]).length) delete S.att[d];
+      });
+      save();
+      render();
+    }
+  } else if (a === "stu") {
+    if (view !== "student") backView = view;
+    person = id;
+    view = "student";
+    render();
+    window.scrollTo(0, 0);
+  } else if (a === "back") {
+    view = backView || "report";
+    render();
+  } else if (a === "gomonth") {
+    curYm = b.dataset.ym;
+    view = "entry";
+    render();
+    window.scrollTo(0, 0);
+  } else if (a === "print") window.print();
+  else if (a === "wa" || a === "share") {
+    const s = stuById(person), text = receipt(S, s, slipYm);
+    if (a === "wa") window.open(waLink(s.phone, text), "_blank");
+    else navigator.share({ text }).catch(() => {
+    });
+  } else if (a === "export") {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: "fees-backup-".concat(today(), ".json") }).click();
+    URL.revokeObjectURL(url);
+  }
+});
+(async () => {
+  app.innerHTML = '<div class="card">\u0B8F\u0BB1\u0BCD\u0BB1\u0BC1\u0B95\u0BBF\u0BB1\u0BA4\u0BC1\u2026 Loading\u2026</div>';
+  let r;
+  try {
+    r = await fetch("/api/data", { cache: "no-store", credentials: "same-origin" });
+  } catch (e) {
+    app.innerHTML = '<div class="card warn">Internet \u0B87\u0BA3\u0BC8\u0BAA\u0BCD\u0BAA\u0BC1 \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / No internet. \u0BAE\u0BC0\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BAE\u0BC1\u0BAF\u0BB1\u0BCD\u0B9A\u0BBF\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD / Try again.</div>';
+    return;
+  }
+  if (r.status === 401) return location.href = "/login";
+  if (r.status === 402) return location.href = "/pay";
+  const d = await r.json();
+  paidUntil = d.paidUntil || "";
+  trial = !!d.trial;
+  S = d.data && d.data.settings && Array.isArray(d.data.settings.students) ? d.data : defaults(d.name);
+  S.months.sort((a, b) => a.ym < b.ym ? -1 : 1);
+  if (S.months.length && monthIdx(curYm) < 0) curYm = S.months[S.months.length - 1].ym;
+  view = S.settings.students.length ? "entry" : "students";
+  setStatus("");
+  render();
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {
+});
+if (/(^|; )fees_app=1/.test(document.cookie)) {
+  try {
+    const last = Number(localStorage.getItem("feesPing")) || 0;
+    if (Date.now() - last > 36e5) {
+      localStorage.setItem("feesPing", String(Date.now()));
+      fetch("/api/app-ping", { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => {
+      });
+    }
+  } catch (e) {
+  }
+}
+</script>
+</body>
+</html>

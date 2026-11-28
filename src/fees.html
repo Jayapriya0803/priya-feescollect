@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4338ca">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="கட்டண கணக்கு">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-icon">
+<link rel="icon" href="/icon">
+<title>கட்டண கணக்கு — Fees Kanakku</title>
+<style>
+:root{--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
+@media (prefers-color-scheme:dark){:root{--bg:#13141b;--card:#1c1d27;--ink:#e9e9f0;--mute:#9c9fb0;--line:#30323f;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066;--ok:#47cd89;--hl:#3a3216;--soft:#262744}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
+header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:0 auto}
+header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:12px;opacity:.9;white-space:nowrap}
+.hright{display:flex;align-items:center;gap:10px;flex:none}
+.outbtn{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;opacity:.9}
+nav{display:flex;gap:6px;max-width:1000px;margin:8px auto 0}
+nav button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
+nav button.on{background:var(--accent-ink);color:var(--accent)}
+nav .ic{margin-right:4px}
+nav small{opacity:.8;margin-left:3px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+input::placeholder{color:var(--mute);opacity:.75}
+input.auto::placeholder{color:var(--ok);opacity:1;font-weight:600}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.linkbtn{background:none;border:0;color:var(--warn);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px 0}
+.pbtn{font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{background:var(--bg);font-weight:600;font-size:13px}
+td.l,th.l{text-align:left}
+tfoot td{font-weight:700;background:var(--hl)}
+.mute{color:var(--mute)}.warn{color:var(--warn)}.ok{color:var(--ok)}
+h2{font-size:16px;margin:0 0 10px}
+h2 small,h3 small{font-weight:400;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0 0 10px}
+.monthbar{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:end}
+.monthbar select{width:100%}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.totals div{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
+.totals b{display:block;font-size:17px}
+.totals span{font-size:12px;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.stu.done{border-color:var(--ok)}
+.stu .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.stu .ms{font-size:12px;color:var(--mute)}
+.stu .in{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
+.stu .in input{width:100%;text-align:right}
+.stu .flow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+.stu .old{margin-top:8px}
+.stu .old input{width:140px;text-align:right}
+details.ed{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
+details.ed summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;min-height:48px}
+details.ed summary::-webkit-details-marker{display:none}
+details.ed summary::after{content:"›";margin-left:auto;font-size:22px;color:var(--mute)}
+details.ed[open] summary::after{transform:rotate(90deg)}
+details.ed .body{padding:0 12px 12px}
+.tag{font-size:12px;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag.left{background:var(--hl);color:var(--warn)}
+.help details{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+.help summary{padding:12px 14px;font-weight:700;cursor:pointer}
+.help .hb{padding:0 14px 12px}.help ol{margin:0;padding-left:22px}.help li{margin:6px 0;line-height:1.5}
+.help .en{color:var(--mute);font-size:14px}
+.help .tip{background:var(--soft);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
+.search{width:100%;margin-bottom:10px}
+.att{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:var(--card)}
+.att .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.att .pa{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;min-width:48px;min-height:42px;cursor:pointer}
+.att .pa.p.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.att .pa.a.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.att.isP{border-color:var(--ok)}.att.isA{border-color:var(--warn)}
+.wab{font:inherit;border:0;background:none;font-size:22px;cursor:pointer;padding:4px}
+.note{border-left:3px solid var(--accent);padding:4px 10px;margin:8px 0}
+.note .d{font-size:12px;color:var(--mute)}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;min-height:80px}
+@media (max-width:700px){
+  main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav button{flex:1;border:0;border-radius:0;color:var(--mute);padding:6px 2px 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:60px;line-height:1.2}
+  nav .ic{font-size:21px;margin:0}
+  nav small{margin:0;font-size:10px}
+  nav button.on{background:transparent;color:var(--accent);font-weight:700}
+  .card{padding:12px;border-radius:12px}
+  .totals{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:5px 6px;font-size:13px}
+  .row>label{flex:1 1 140px}
+  .row>label input,.row>label select{width:100%!important}
+}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}main{padding:0}th{background:#eee}tfoot td{background:#fff3c4}.pbtn{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
+    <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
+  <nav>
+    <button data-view="entry"><span class="ic">📝</span>வசூல்<small>Collect</small></button>
+    <button data-view="att"><span class="ic">📅</span>வருகை<small>Attendance</small></button>
+    <button data-view="report"><span class="ic">📊</span>அறிக்கை<small>Report</small></button>
+    <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
+    <button data-view="help"><span class="ic">❓</span>உதவி<small>Help</small></button>
+  </nav>
+</header>
+<main id="app"></main>
+<footer class="noprint" style="text-align:center;font-size:13px;padding:8px 16px 32px;color:var(--mute)"><a href="/feedback" style="color:inherit">💬 Feedback</a> · <a href="/contact" style="color:inherit">Contact</a> · <a href="/terms" style="color:inherit">Terms</a> · <a href="/privacy" style="color:inherit">Privacy</a> · <a href="/refund" style="color:inherit">Refund</a></footer>
+<script>
+const KEY = 'fees-kanakku-v1';
+const isSet = v => v !== undefined && v !== null && v !== '';
+const num = v => Number(String(v ?? '').replace(/[,₹\s]/g, '')) || 0;
+const fmt0 = n => Math.round(n).toLocaleString('en-IN');
+const rs = n => '₹' + fmt0(n);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const thisYm = () => today().slice(0, 7);
+const MONTHS = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
+const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const mLabel = v => { const [y, mo] = String(v).split('-').map(Number); return mo ? `${MONTHS[mo - 1]} / ${MON_EN[mo - 1]} ${y}` : ''; };
+const mShort = v => { const [y, mo] = String(v).split('-').map(Number); return mo ? `${MON_EN[mo - 1]} ${String(y).slice(2)}` : ''; };
+const addYm = (v, d) => { let [y, mo] = v.split('-').map(Number); mo += d; while (mo > 12) { mo -= 12; y++; } while (mo < 1) { mo += 12; y--; } return `${y}-${String(mo).padStart(2, '0')}`; };
+const dmy = d => d ? d.split('-').reverse().join('/') : '';
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const years = () => { const ys = [], y1 = new Date().getFullYear() + 1; for (let y = 2020; y <= y1; y++) ys.push(y); return ys; };
+// Month + year dropdowns. pre = data attribute prefix; v = 'YYYY-MM' (or '' when allowNone).
+const ymSelects = (attr, v, allowNone) => {
+  const [y, mo] = v ? v.split('-').map(Number) : [0, 0];
+  return `<select ${attr}="m">${allowNone ? `<option value="" ${!v ? 'selected' : ''}>—</option>` : ''}${MON_EN.map((n, i) => `<option value="${i + 1}" ${mo === i + 1 ? 'selected' : ''}>${n} · ${MONTHS[i]}</option>`).join('')}</select>
+    <select ${attr}="y">${allowNone ? `<option value="" ${!v ? 'selected' : ''}>—</option>` : ''}${years().map(x => `<option ${x === y ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+};
+
+function defaults(name) { return {settings: {inst: name || 'என் நிறுவனம்', classes: [], students: []}, months: []}; }
+
+// ---------- calculation ----------
+// A student is in a month from the month they joined, until (not including) the month they left.
+const activeIn = (st, ym) => !st.join || st.join <= ym ? !(st.left && ym >= st.left) : false;
+const className = (S, id) => { const c = S.settings.classes.find(c => c.id === id); return c ? c.name : '—'; };
+// Walks the months in order. Fee: typed in that month, else the student's fee from their previous month
+// (so only the student's first month needs the fee typed by hand). Balance carries to the next month.
+function calc(S) {
+  const last = {}, bal = {}, out = [];
+  S.months.forEach(m => {
+    const rows = {};
+    S.settings.students.forEach(st => {
+      if (!activeIn(st, m.ym)) return;
+      const first = !(st.id in bal);
+      const prev = first ? num(st.old) : bal[st.id];
+      const typed = isSet((m.fee || {})[st.id]);
+      const fee = typed ? num(m.fee[st.id]) : (st.id in last ? last[st.id] : 0);
+      const need = !typed && !(st.id in last);   // first month: fee must be entered
+      const paid = num((m.paid || {})[st.id]);
+      const close = prev + fee - paid;
+      rows[st.id] = {fee, auto: !typed && !need, need, first, prev, paid, close, on: (m.on || {})[st.id] || ''};
+      if (typed || st.id in last) last[st.id] = fee;
+      bal[st.id] = close;
+    });
+    out.push(rows);
+  });
+  return out;
+}
+const sumRows = (rows, pick) => { let fee = 0, paid = 0, pend = 0, n = 0, nPaid = 0;
+  Object.keys(rows).forEach(id => { if (!pick(id)) return; const r = rows[id]; n++; fee += r.fee; paid += r.paid; if (r.close > 0) pend += r.close; if (r.paid > 0) nPaid++; });
+  return {fee, paid, pend, n, nPaid}; };
+
+// ---------- state ----------
+let S = defaults();
+let view = 'entry', curYm = thisYm(), cls = '', repYear = new Date().getFullYear(), person = '', slipYm = '', backView = 'report';
+let paidUntil = '', trial = false, attDate = today(), unpaidOnly = false;
+const statusEl = document.getElementById('status');
+const setStatus = t => { statusEl.textContent = t; };
+let saveTimer = null, saving = Promise.resolve();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  setStatus('சேமிக்கிறது… Saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saving = saving.then(pushNow); }, 800);
+}
+async function pushNow() {
+  try {
+    const r = await fetch('/api/data', {method: 'PUT', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(S)});
+    if (r.status === 401) return location.href = '/login';
+    if (r.status === 402) return location.href = '/pay';
+    setStatus(r.ok ? 'சேமிக்கப்பட்டது ✓ Saved' : '⚠ சேமிக்க முடியவில்லை / Not saved — retrying');
+    if (!r.ok) save();
+  } catch (e) { setStatus('⚠ Internet இல்லை / Offline — will save later'); setTimeout(save, 5000); }
+}
+window.addEventListener('beforeunload', e => { if (statusEl.textContent.includes('சேமிக்கிறது')) e.preventDefault(); });
+const app = document.getElementById('app');
+const monthIdx = ym => S.months.findIndex(m => m.ym === ym);
+const visibleClass = st => !cls || st.cls === cls;
+
+function classChips() {
+  const C = S.settings.classes;
+  if (C.length < 2) return '';
+  return `<div class="chips noprint"><button class="chip ${!cls ? 'on' : ''}" data-act="cls" data-id="">எல்லாம் / All</button>${C.map(c =>
+    `<button class="chip ${cls === c.id ? 'on' : ''}" data-act="cls" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;
+}
+
+// ---------- 📝 collect (month entry) ----------
+function totalsHTML(t) {
+  return `<div class="totals" id="totals">
+    <div><b>${rs(t.paid)}</b><span>வசூல் / Collected</span></div>
+    <div><b>${rs(t.fee)}</b><span>இந்த மாத கட்டணம் / Fees this month</span></div>
+    <div><b class="${t.pend ? 'warn' : ''}">${rs(t.pend)}</b><span>நிலுவை / Pending</span></div>
+    <div><b>${t.nPaid} / ${t.n}</b><span>கட்டியவர் / Paid students</span></div></div>`;
+}
+function stuStatus(r) {
+  if (r.close <= 0 && (r.fee || r.paid)) return `<span class="ok">✅ ${r.close < 0 ? 'முன்பணம் / Advance ' + rs(-r.close) : 'முழுதும் / Fully paid'}</span>`;
+  return `<span class="${r.close > 0 ? 'warn' : 'mute'}">நிலுவை / Balance <b>${rs(r.close)}</b></span>`;
+}
+function stuCard(st, r) {
+  return `<div class="stu ${r.close <= 0 && (r.fee || r.paid) ? 'done' : ''}" data-sid="${st.id}" data-name="${esc(st.name.toLowerCase())}">
+    <div class="top"><button class="pbtn" data-act="stu" data-id="${st.id}">${esc(st.name)}</button>
+      <span class="ms">${esc(className(S, st.cls))}${r.prev ? ` · முன் நிலுவை / Prev ${rs(r.prev)}` : ''}</span></div>
+    ${r.first ? `<div class="old"><label>முன் நிலுவை (app-க்கு முன்) / Old pending <input data-f="old" data-id="${st.id}" value="${esc(st.old || '')}" placeholder="0" inputmode="numeric"></label></div>` : ''}
+    <div class="in">
+      <label>மாதக் கட்டணம் / Fee <input data-f="fee" data-id="${st.id}" class="${r.auto ? 'auto' : ''}" value="${esc((S.months[monthIdx(curYm)].fee || {})[st.id] ?? '')}" placeholder="${r.auto ? fmt0(r.fee) : 'type ₹'}" inputmode="numeric"></label>
+      <label>வசூல் / Paid <input data-f="paid" data-id="${st.id}" value="${esc((S.months[monthIdx(curYm)].paid || {})[st.id] ?? '')}" placeholder="0" inputmode="numeric"></label>
+      <button class="btn ghost sm" data-act="full" data-id="${st.id}" title="Full amount">✓ முழு<br>Full</button>
+    </div>
+    <div class="flow"><span id="on-${st.id}" class="mute">${r.on && r.paid ? '📅 ' + dmy(r.on) : ''}</span><span id="bal-${st.id}">${stuStatus(r)}</span></div>
+    <div class="noprint" id="rm-${st.id}" style="text-align:right;${r.close > 0 ? '' : 'display:none'}"><button class="btn ghost sm" data-act="remind" data-id="${st.id}">📲 நினைவூட்டு / Send fee reminder</button></div>
+  </div>`;
+}
+function renderEntry() {
+  const st = S.settings, k = monthIdx(curYm);
+  let h = `<div class="card"><div class="monthbar">
+    <button class="btn ghost sm" data-act="prevm" title="Previous month">◀</button>
+    <label>மாதம் / Month ${ymSelects('data-cur', curYm).split('</select>')[0]}</select></label>
+    <label>வருடம் / Year ${'<select' + ymSelects('data-cur', curYm).split('</select>')[1].split('<select')[1]}</select></label>
+    <button class="btn ghost sm" data-act="nextm" title="Next month">▶</button></div>`;
+  if (!st.students.length) {
+    app.innerHTML = h + `<p>முதலில் வகுப்பு மற்றும் மாணவர்களை சேர்க்கவும்.<br><span class="mute">First add your classes and students.</span></p>
+      <button class="btn" data-view="students">👥 மாணவர் சேர் / Add students</button></div>`;
+    return;
+  }
+  if (k < 0) {
+    const later = S.months.length && curYm < S.months[0].ym;
+    app.innerHTML = h + `<p><b>${mLabel(curYm)}</b> — இந்த மாதக் கணக்கு இன்னும் தொடங்கவில்லை.<br><span class="mute">This month is not started yet.</span></p>
+      ${S.months.length ? '' : '<p class="hint">முதல் மாதத்தில் ஒவ்வொரு மாணவரின் கட்டணத்தையும் கையால் பதிவு செய்யவும். அடுத்த மாதங்களில் அதே கட்டணம் தானாக வரும்.<br>In the first month type each student\'s fee by hand; later months fill it automatically.</p>'}
+      ${later ? '<p class="hint warn">இது உங்கள் முதல் மாதத்திற்கு முன். This is before your first month.</p>' : ''}
+      <button class="btn" data-act="startm">✓ ${mLabel(curYm)} தொடங்கு / Start</button></div>`;
+    return;
+  }
+  const rows = calc(S)[k], list0 = st.students.filter(s => rows[s.id] && visibleClass(s));
+  const list = unpaidOnly ? list0.filter(s => rows[s.id].close > 0) : list0;
+  const t = sumRows(rows, id => visibleClass(st.students.find(s => s.id === id)));
+  h += totalsHTML(t) + '</div>' + classChips();
+  h += `<div class="chips noprint"><button class="chip ${unpaidOnly ? 'on' : ''}" data-act="unpaid">⏳ நிலுவை உள்ளவர் மட்டும் / Pending only (${list0.filter(s => rows[s.id].close > 0).length})</button></div>`;
+  if (list.some(s => rows[s.id].need)) h += `<p class="hint">✍️ முதல் மாதம்: கட்டணத்தை type செய்யவும் · First month: type the fee. <span class="ok">பச்சை / Green</span> = முந்தைய மாத கட்டணம் தானாக (auto from last month).</p>`;
+  else h += `<p class="hint"><span class="ok">பச்சை எண் / Green</span> = முந்தைய மாத கட்டணம் தானாக (auto). மாற்ற type செய்யவும் · type to change.</p>`;
+  if (list.length > 8) h += `<input class="search noprint" data-act="q" placeholder="🔍 மாணவர் தேடு / Search student">`;
+  h += list.map(s => stuCard(s, rows[s.id])).join('') || '<p class="mute">இந்த வகுப்பில் இந்த மாதம் மாணவர் இல்லை / No students in this class this month.</p>';
+  const notIn = st.students.filter(s => !rows[s.id] && visibleClass(s) && !s.left).length;
+  if (notIn) h += `<p class="hint">${notIn} மாணவர் பின்னர் சேர்ந்தவர் (joined later) — இந்த மாதத்தில் காட்டப்படவில்லை.</p>`;
+  h += `<div class="row noprint" style="margin-top:12px"><button class="btn ghost" data-act="print">🖨 Print</button>
+    <button class="linkbtn" data-act="delm">இந்த மாதப் பதிவை நீக்கு / Delete this month</button></div>`;
+  app.innerHTML = h;
+}
+function updateEntry() {
+  const k = monthIdx(curYm); if (k < 0) return;
+  const rows = calc(S)[k], st = S.settings;
+  Object.keys(rows).forEach(id => {
+    const r = rows[id], b = document.getElementById('bal-' + id); if (!b) return;
+    b.innerHTML = stuStatus(r);
+    document.getElementById('rm-' + id).style.display = r.close > 0 ? '' : 'none';
+    document.getElementById('on-' + id).textContent = r.on && r.paid ? '📅 ' + dmy(r.on) : '';
+    const card = b.closest('.stu'); card.classList.toggle('done', r.close <= 0 && !!(r.fee || r.paid));
+    const f = card.querySelector('[data-f="fee"]'); f.placeholder = r.auto ? fmt0(r.fee) : 'type ₹'; f.classList.toggle('auto', r.auto);
+  });
+  const t = sumRows(rows, id => visibleClass(st.students.find(s => s.id === id)));
+  const T = document.getElementById('totals'); if (T) T.outerHTML = totalsHTML(t);
+}
+function startMonth(ym) {
+  const m = {ym, fee: {}, paid: {}, on: {}};
+  S.months.push(m); S.months.sort((a, b) => a.ym < b.ym ? -1 : 1);
+  save(); render();
+}
+
+// ---------- 📊 report ----------
+function renderReport() {
+  const st = S.settings, all = calc(S);
+  const ms = S.months.map((m, k) => ({m, k})).filter(x => x.m.ym.slice(0, 4) === String(repYear));
+  const yrs = [...new Set(S.months.map(m => num(m.ym.slice(0, 4))).concat([new Date().getFullYear()]))].sort();
+  const pick = id => visibleClass(st.students.find(s => s.id === id));
+  let h = `<div class="card"><div class="row noprint" style="justify-content:space-between">
+    <label>வருடம் / Year <select data-act="repyear">${yrs.map(y => `<option ${y === repYear ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
+    <button class="btn ghost" data-act="print">🖨 Print</button></div>
+    <h2 style="margin-top:12px">${esc(st.inst)} — ${repYear}${cls ? ' · ' + esc(className(S, cls)) : ''}</h2>${classChips()}`;
+  if (!ms.length) { app.innerHTML = h + '<p class="mute">இந்த வருடத்தில் பதிவு இல்லை / No entries for this year.</p></div>'; return; }
+  // 1. month-wise total collected
+  let tf = 0, tp = 0;
+  h += `<h3>மாத வாரியாக வசூல் <small>/ Month-wise collection</small></h3><div class="scroll"><table><thead><tr>
+    <th class="l">மாதம் / Month</th><th>கட்டணம் / Fees</th><th>வசூல் / Collected</th><th>நிலுவை / Pending</th><th>கட்டியவர் / Paid</th></tr></thead><tbody>
+    ${ms.map(({m, k}) => { const t = sumRows(all[k], pick); tf += t.fee; tp += t.paid;
+      return `<tr><td class="l"><button class="pbtn" data-act="gomonth" data-ym="${m.ym}">${mLabel(m.ym)}</button></td><td>${rs(t.fee)}</td><td><b>${rs(t.paid)}</b></td><td class="${t.pend ? 'warn' : ''}">${rs(t.pend)}</td><td>${t.nPaid} / ${t.n}</td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td class="l">மொத்தம் / Total</td><td>${rs(tf)}</td><td>${rs(tp)}</td><td></td><td></td></tr></tfoot></table></div>`;
+  // 2. class-wise
+  if (st.classes.length > 1 && !cls) {
+    h += `<h3>வகுப்பு வாரியாக வசூல் <small>/ Class-wise collection</small></h3><div class="scroll"><table><thead><tr><th class="l">வகுப்பு / Class</th>${ms.map(({m}) => `<th>${mShort(m.ym)}</th>`).join('')}<th>மொத்தம் / Total</th></tr></thead><tbody>
+    ${st.classes.map(c => { let tot = 0; const cells = ms.map(({k}) => { const t = sumRows(all[k], id => (st.students.find(s => s.id === id) || {}).cls === c.id); tot += t.paid; return `<td>${t.paid ? fmt0(t.paid) : '-'}</td>`; }).join('');
+      return `<tr><td class="l">${esc(c.name)}</td>${cells}<td><b>${rs(tot)}</b></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td class="l">மொத்தம் / Total</td>${ms.map(({k}) => `<td>${fmt0(sumRows(all[k], () => true).paid)}</td>`).join('')}<td>${rs(tp)}</td></tr></tfoot></table></div>`;
+  }
+  // 3. student × month collected
+  const studs = st.students.filter(s => visibleClass(s) && ms.some(({k}) => all[k][s.id]));
+  const lastK = ms[ms.length - 1].k;
+  h += `<h3>மாணவர் வாரியாக வசூல் <small>/ Student-wise collection (பெயரைத் தொடவும் / tap a name for full report)</small></h3><div class="scroll"><table><thead><tr><th class="l">மாணவர் / Student</th>${ms.map(({m}) => `<th>${mShort(m.ym)}</th>`).join('')}<th>மொத்தம் / Total</th><th>நிலுவை / Pending</th></tr></thead><tbody>
+    ${studs.map(s => { let tot = 0; const cells = ms.map(({k}) => { const r = all[k][s.id]; if (!r) return '<td class="mute">·</td>'; tot += r.paid; return `<td class="${r.paid ? '' : (r.fee ? 'warn' : '')}">${r.paid ? fmt0(r.paid) : (r.fee ? '✗' : '-')}</td>`; }).join('');
+      let pend = 0; for (let j = lastK; j >= 0; j--) if (all[j][s.id]) { pend = all[j][s.id].close; break; }
+      return `<tr><td class="l"><button class="pbtn" data-act="stu" data-id="${s.id}">${esc(s.name)}</button> <span class="mute" style="font-size:12px">${esc(className(S, s.cls))}</span></td>${cells}<td><b>${rs(tot)}</b></td><td class="${pend > 0 ? 'warn' : ''}">${pend > 0 ? rs(pend) : '-'}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="hint" style="margin-top:8px">✗ = கட்டவில்லை / not paid · · = அந்த மாதம் சேரவில்லை / not enrolled</p></div>`;
+  // 4. who still owes (latest balance) with WhatsApp reminder
+  const owe = st.students.filter(s => visibleClass(s) && !s.left).map(s => { let pend = null; for (let j = all.length - 1; j >= 0; j--) if (all[j][s.id]) { pend = all[j][s.id].close; break; } return {s, pend: pend === null ? num(s.old) : pend}; }).filter(x => x.pend > 0);
+  h += `<div class="card"><h2>⏳ நிலுவை பட்டியல் <small>/ Pending fees list (${owe.length}) — ${rs(owe.reduce((t, x) => t + x.pend, 0))}</small></h2>
+    ${owe.length ? `<div class="scroll"><table><tbody>${owe.map(({s, pend}) => `<tr><td class="l"><button class="pbtn" data-act="stu" data-id="${s.id}">${esc(s.name)}</button> <span class="mute" style="font-size:12px">${esc(className(S, s.cls))}</span></td><td class="warn"><b>${rs(pend)}</b></td>
+      <td class="noprint" style="text-align:center"><button class="btn ghost sm" data-act="remind" data-id="${s.id}">📲 Remind<br>நினைவூட்டு</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="ok">✅ எல்லோரும் கட்டிவிட்டனர் / Everyone has paid.</p>'}</div>`;
+  // 5. attendance per month for the year
+  const attMs = [...new Set(Object.keys(S.att || {}).filter(d => d.slice(0, 4) === String(repYear)).map(d => d.slice(0, 7)))].sort();
+  if (attMs.length) {
+    const ss = st.students.filter(s => visibleClass(s) && attMs.some(ym => { const x = attMonth(S, s.id, ym); return x.p + x.a; }));
+    h += `<div class="card"><h2>📅 வருகை <small>/ Attendance (வந்த நாள் / days present ÷ marked)</small></h2><div class="scroll"><table><thead><tr><th class="l">மாணவர் / Student</th>${attMs.map(ym => `<th>${mShort(ym)}</th>`).join('')}</tr></thead><tbody>
+      ${ss.map(s => `<tr><td class="l"><button class="pbtn" data-act="stu" data-id="${s.id}">${esc(s.name)}</button></td>${attMs.map(ym => { const x = attMonth(S, s.id, ym); return `<td class="${x.a ? 'warn' : ''}">${x.p + x.a ? x.p + '/' + (x.p + x.a) : '-'}</td>`; }).join('')}</tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+  app.innerHTML = h;
+}
+
+// ---------- 📄 one student's report ----------
+function receipt(S, st, ym) {
+  const all = calc(S), k = monthIdx(ym), r = k >= 0 ? all[k][st.id] : null;
+  const L = [`*${S.settings.inst}*`, `கட்டண ரசீது / Fee receipt — ${mLabel(ym)}`, '', `மாணவர் / Student: *${st.name}*`, `வகுப்பு / Class: ${className(S, st.cls)}`, ''];
+  if (!r) L.push('இந்த மாதம் பதிவு இல்லை / No entry for this month');
+  else {
+    if (r.prev) L.push(`முன் நிலுவை / Previous due: ${rs(r.prev)}`);
+    L.push(`இந்த மாத கட்டணம் / Fee: ${rs(r.fee)}`, `கட்டியது / Paid: *${rs(r.paid)}*${r.on && r.paid ? ' (' + dmy(r.on) + ')' : ''}`);
+    L.push(r.close > 0 ? `நிலுவை / Balance due: *${rs(r.close)}*` : r.close < 0 ? `முன்பணம் / Advance: ${rs(-r.close)}` : 'முழுதும் கட்டப்பட்டது ✅ / Fully paid');
+  }
+  const at = attMonth(S, st.id, ym);
+  if (at.p + at.a) L.push('', `வருகை / Attendance: ${at.p} நாள் வந்தார் / present, ${at.a} நாள் வரவில்லை / absent`);
+  L.push('', 'நன்றி / Thank you 🙏');
+  return L.join('\n');
+}
+function waLink(phone, text) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 10) d = '91' + d; else if (d.length === 11 && d[0] === '0') d = '91' + d.slice(1);
+  return 'https://wa.me/' + (d.length >= 11 ? d : '') + '?text=' + encodeURIComponent(text);
+}
+const inst = () => S.settings.inst;
+function attCard(st) {
+  const ms = [...new Set(Object.keys(S.att || {}).map(d => d.slice(0, 7)))].sort().filter(ym => { const x = attMonth(S, st.id, ym); return x.p + x.a; });
+  if (!ms.length) return '';
+  const absent = Object.keys(S.att).filter(d => S.att[d][st.id] === 0).sort().reverse().slice(0, 10);
+  return `<div class="card"><h2>📅 வருகை <small>/ Attendance</small></h2><div class="scroll"><table><thead><tr><th class="l">மாதம் / Month</th><th>வந்தது / Present</th><th>வரவில்லை / Absent</th><th>%</th></tr></thead><tbody>
+    ${ms.map(ym => { const x = attMonth(S, st.id, ym); return `<tr><td class="l">${mLabel(ym)}</td><td class="ok">${x.p}</td><td class="${x.a ? 'warn' : ''}">${x.a}</td><td>${Math.round(100 * x.p / (x.p + x.a))}%</td></tr>`; }).join('')}
+    </tbody></table></div>${absent.length ? `<p class="hint" style="margin-top:8px">வராத நாட்கள் / Absent on: ${absent.map(dmy).join(', ')}</p>` : ''}</div>`;
+}
+function remindText(S, st) {
+  const all = calc(S); let r = null, ym = '';
+  for (let k = S.months.length - 1; k >= 0; k--) if (all[k][st.id]) { r = all[k][st.id]; ym = S.months[k].ym; break; }
+  const due = r ? r.close : num(st.old);
+  return [`*${S.settings.inst}*`, `கட்டண நினைவூட்டல் / Fee reminder${ym ? ' — ' + mLabel(ym) : ''}`, '', `மாணவர் / Student: *${st.name}* (${className(S, st.cls)})`,
+    `நிலுவை தொகை / Pending amount: *${rs(Math.max(0, due))}*`, '', 'தயவுசெய்து விரைவில் செலுத்தவும். / Kindly pay at the earliest.', 'நன்றி / Thank you 🙏'].join('\n');
+}
+function attText(S, st, d, p) {
+  return [`*${S.settings.inst}*`, `வருகை / Attendance — ${dmy(d)}`, '', p
+    ? `${st.name} இன்று வகுப்புக்கு வந்தார் ✅\n${st.name} was present in class today.`
+    : `${st.name} இன்று வகுப்புக்கு வரவில்லை ❌\n${st.name} was absent from class today.`, '', 'நன்றி / Thank you 🙏'].join('\n');
+}
+function noteText(S, st, n) { return [`*${S.settings.inst}*`, `மாணவர் / Student: *${st.name}* (${className(S, st.cls)})`, `${dmy(n.d)}`, '', n.t].join('\n'); }
+// Attendance of one student in a month: present / absent days marked.
+function attMonth(S, id, ym) { let p = 0, a = 0; Object.keys(S.att || {}).forEach(d => { if (d.slice(0, 7) !== ym) return; const v = S.att[d][id]; if (v === 1) p++; else if (v === 0) a++; }); return {p, a}; }
+const sendWa = (phone, text) => window.open(waLink(phone, text), '_blank');
+
+// ---------- 📅 attendance ----------
+function renderAtt() {
+  const st = S.settings, ym = attDate.slice(0, 7), day = (S.att || {})[attDate] || {};
+  const list = st.students.filter(s => activeIn(s, ym) && visibleClass(s));
+  let p = 0, a = 0; list.forEach(s => { if (day[s.id] === 1) p++; else if (day[s.id] === 0) a++; });
+  let h = `<div class="card"><div class="monthbar">
+    <button class="btn ghost sm" data-act="prevd" title="Previous day">◀</button>
+    <label style="grid-column:span 2">தேதி / Date <input type="date" data-act="attdate" value="${attDate}" max="${today()}" style="width:100%"></label>
+    <button class="btn ghost sm" data-act="nextd" title="Next day">▶</button></div>
+    <div class="totals"><div><b class="ok">${p}</b><span>வந்தவர் / Present</span></div><div><b class="warn">${a}</b><span>வராதவர் / Absent</span></div>
+      <div><b>${list.length - p - a}</b><span>குறிக்கவில்லை / Not marked</span></div><div><b>${list.length}</b><span>மொத்தம் / Total</span></div></div></div>${classChips()}`;
+  if (!list.length) { app.innerHTML = h + `<div class="card"><p>மாணவர் இல்லை / No students. <button class="btn ghost sm" data-view="students">👥 மாணவர் சேர் / Add</button></p></div>`; return; }
+  h += `<div class="row noprint" style="margin-bottom:10px"><button class="btn ghost sm" data-act="allp">✅ மீதி அனைவரும் வந்தனர் / Mark rest present</button></div>
+    <p class="hint">P = வந்தார் / Present · A = வரவில்லை / Absent · 📲 = பெற்றோருக்கு WhatsApp / message parent</p>`;
+  h += list.map(s => { const v = day[s.id];
+    return `<div class="att ${v === 1 ? 'isP' : v === 0 ? 'isA' : ''}"><span class="nm"><button class="pbtn" data-act="stu" data-id="${s.id}">${esc(s.name)}</button><br><span class="mute" style="font-size:12px">${esc(className(S, s.cls))}</span></span>
+      <button class="pa p ${v === 1 ? 'on' : ''}" data-act="mark" data-id="${s.id}" data-v="1">P</button><button class="pa a ${v === 0 ? 'on' : ''}" data-act="mark" data-id="${s.id}" data-v="0">A</button>
+      <button class="wab" data-act="attwa" data-id="${s.id}" title="WhatsApp parent" ${v === 1 || v === 0 ? '' : 'disabled style="opacity:.25"'}>📲</button></div>`; }).join('');
+  h += `<p class="hint" style="margin-top:10px">WhatsApp ஒவ்வொருவருக்கும் தனியாக திறக்கும் — அனுப்பு அழுத்தவும். / WhatsApp opens for each parent; press Send there.</p>`;
+  app.innerHTML = h;
+}
+
+function renderStudent() {
+  const st = S.settings.students.find(s => s.id === person) || S.settings.students[0];
+  if (!st) { view = 'students'; return render(); }
+  person = st.id;
+  const all = calc(S), ks = S.months.map((m, k) => ({m, k, r: all[k][st.id]})).filter(x => x.r);
+  if (!slipYm || !ks.some(x => x.m.ym === slipYm)) slipYm = ks.length ? ks[ks.length - 1].m.ym : '';
+  let tf = 0, tp = 0;
+  const body = ks.map(({m, r}) => { tf += r.fee; tp += r.paid;
+    return `<tr><td class="l">${mLabel(m.ym)}</td><td>${rs(r.fee)}</td><td><b>${r.paid ? rs(r.paid) : '<span class="warn">✗</span>'}</b></td><td>${r.paid ? dmy(r.on) : ''}</td><td class="${r.close > 0 ? 'warn' : 'ok'}">${r.close > 0 ? rs(r.close) : r.close < 0 ? '+' + rs(-r.close) : '✓'}</td></tr>`; }).join('');
+  const bal = ks.length ? ks[ks.length - 1].r.close : num(st.old);
+  app.innerHTML = `<div class="card">
+    <div class="row noprint" style="justify-content:space-between"><button class="btn ghost sm" data-act="back">← திரும்ப / Back</button>
+      <label>மாணவர் / Student <select data-act="pickstu">${S.settings.students.map(s => `<option value="${s.id}" ${s.id === st.id ? 'selected' : ''}>${esc(s.name)} — ${esc(className(S, s.cls))}</option>`).join('')}</select></label></div>
+    <h2 style="margin-top:12px">${esc(st.name)} <small>· ${esc(className(S, st.cls))}</small></h2>
+    <p class="mute" style="margin-top:0">${st.phone ? '📱 ' + esc(st.phone) + ' · ' : ''}சேர்ந்தது / Joined: ${st.join ? mLabel(st.join) : '-'}${st.left ? ' · நின்றது / Left: ' + mLabel(st.left) + (st.leftNote ? ' (' + esc(st.leftNote) + ')' : '') : ''}${num(st.old) ? ' · முன் நிலுவை / Old pending: ' + rs(num(st.old)) : ''}</p>
+    <div class="totals"><div><b>${rs(tp)}</b><span>மொத்தம் கட்டியது / Total paid</span></div><div><b>${rs(tf)}</b><span>மொத்த கட்டணம் / Total fees</span></div>
+      <div><b class="${bal > 0 ? 'warn' : 'ok'}">${bal > 0 ? rs(bal) : bal < 0 ? '+' + rs(-bal) : '✓'}</b><span>நிலுவை / Pending now</span></div><div><b>${ks.filter(x => x.r.paid).length} / ${ks.length}</b><span>கட்டிய மாதம் / Months paid</span></div></div>
+    <h3>மாத வாரியாக / Month-wise</h3>
+    <div class="scroll"><table><thead><tr><th class="l">மாதம் / Month</th><th>கட்டணம் / Fee</th><th>கட்டியது / Paid</th><th>தேதி / Date</th><th>நிலுவை / Balance</th></tr></thead>
+    <tbody>${body || '<tr><td class="l mute" colspan="5">பதிவு இல்லை / No entries yet</td></tr>'}</tbody>
+    <tfoot><tr><td class="l">மொத்தம் / Total</td><td>${rs(tf)}</td><td>${rs(tp)}</td><td></td><td>${bal > 0 ? rs(bal) : ''}</td></tr></tfoot></table></div></div>
+  ${ks.length ? `<div class="card noprint"><h2>📲 WhatsApp ரசீது / Receipt</h2><div class="row">
+    <label>மாதம் / Month <select data-act="slipm">${ks.map(({m}) => `<option value="${m.ym}" ${m.ym === slipYm ? 'selected' : ''}>${mLabel(m.ym)}</option>`).join('')}</select></label>
+    <button class="btn" data-act="wa">📲 WhatsApp-ல் அனுப்பு / Send</button>${navigator.share ? '<button class="btn ghost" data-act="share">↗ Share</button>' : ''}
+    <button class="btn ghost" data-act="print">🖨 Print</button></div>
+    ${st.phone ? '' : '<p class="hint" style="margin-top:8px">Phone எண் இல்லை — மாணவர் பக்கத்தில் சேர்க்கவும் · No phone number: add it in Students.</p>'}</div>` : ''}
+  ${bal > 0 ? `<div class="card noprint"><h2>⏳ நிலுவை நினைவூட்டல் <small>/ Fee reminder</small></h2><p>நிலுவை / Pending: <b class="warn">${rs(bal)}</b></p><button class="btn" data-act="remind" data-id="${st.id}">📲 பெற்றோருக்கு அனுப்பு / Send to parent</button></div>` : ''}
+  ${attCard(st)}
+  <div class="card"><h2>📝 குறிப்புகள் <small>/ Notes about the student</small></h2>
+    <p class="hint">படிப்பு, நடத்தை, தேர்வு மதிப்பெண் போன்றவை — எழுதி பெற்றோருக்கு WhatsApp அனுப்பலாம். / Progress, behaviour, test marks — write and send to the parent.</p>
+    <textarea id="note-t" placeholder="எ.கா. / e.g. Unit test: Maths 45/50. நன்றாக படிக்கிறார்."></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="addnote">💾 சேமி / Save</button><button class="btn ghost" data-act="addnote" data-send="1">💾📲 சேமித்து அனுப்பு / Save &amp; send</button></div>
+    ${(st.notes || []).slice().reverse().map((n, j) => { const x = st.notes.length - 1 - j; return `<div class="note"><div class="d">${dmy(n.d)}</div><div style="white-space:pre-wrap">${esc(n.t)}</div>
+      <div class="noprint"><button class="btn ghost sm" data-act="notewa" data-x="${x}">📲 WhatsApp</button> <button class="linkbtn" data-act="delnote" data-x="${x}">நீக்கு / Delete</button></div></div>`; }).join('')}
+  </div>`;
+}
+
+// ---------- 👥 students & classes ----------
+function renderStudents() {
+  const st = S.settings, C = st.classes;
+  const cnt = id => st.students.filter(s => s.cls === id).length;
+  const clsSel = (attr, v) => `<select ${attr}>${C.map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+  let h = `<div class="card"><h2>நிறுவனம் <small>/ Institution</small></h2>
+    <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label></div>
+  <div class="card"><h2>வகுப்பு / பிரிவு <small>/ Classes &amp; batches (${C.length})</small></h2>
+    <p class="hint">எ.கா. / e.g. 9th, 10th, 12th Maths, Silambam, Dance, Keyboard — Evening batch</p>
+    ${C.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" style="flex:1;min-width:0">
+      <span class="tag">${cnt(c.id)} மாணவர்</span>${cnt(c.id) ? '' : `<button class="linkbtn" data-act="delcls" data-id="${c.id}">நீக்கு / Delete</button>`}</div>`).join('')}
+    <div class="row" style="flex-wrap:nowrap"><input id="newcls" placeholder="புதிய வகுப்பு / New class (e.g. 10th)" style="flex:1;min-width:0"><button class="btn" data-act="addcls">+ சேர் / Add</button></div></div>`;
+  if (C.length) {
+    h += `<div class="card" id="addcard"><h2>மாணவர் சேர் <small>/ Add student</small></h2><div class="row">
+      <label>பெயர் / Name <input id="ns-name"></label>
+      <label>வகுப்பு / Class ${clsSel('id="ns-cls"', cls || (st.lastCls && C.some(c => c.id === st.lastCls) ? st.lastCls : C[0].id))}</label>
+      <label>Phone / WhatsApp <input id="ns-phone" inputmode="tel"></label>
+      <label>சேர்ந்த மாதம் / Joined month <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects('data-ns', S.months.length ? curYm : thisYm())}</span></label>
+      <label>முன் நிலுவை / Old pending (விருப்பம் / optional) <input id="ns-old" inputmode="numeric" placeholder="0"></label>
+    </div><p><button class="btn" data-act="addstu">+ மாணவர் சேர் / Add student</button> <span id="ns-msg" class="ok"></span></p></div>`;
+    h += `<div class="card"><h2>மாணவர்கள் <small>/ Students (${st.students.length})</small></h2>${classChips()}
+      ${st.students.length > 8 ? '<input class="search" data-act="q2" placeholder="🔍 தேடு / Search">' : ''}
+      ${st.students.filter(visibleClass).map(s => `<details class="ed" data-name="${esc(s.name.toLowerCase())}"><summary><span style="min-width:0"><b>${esc(s.name)}</b><br><span class="mute" style="font-size:12px">${esc(className(S, s.cls))}${s.phone ? ' · 📱 ' + esc(s.phone) : ''}</span></span>
+        ${s.left ? `<span class="tag left">நின்றது / Left ${mShort(s.left)}</span>` : ''}</summary>${s.left && s.leftNote ? `<p class="hint" style="padding:0 12px">${esc(s.leftNote)}</p>` : ''}<div class="body"><div class="row">
+        <label>பெயர் / Name <input data-st="name" data-id="${s.id}" value="${esc(s.name)}"></label>
+        <label>வகுப்பு / Class ${clsSel(`data-st="cls" data-id="${s.id}"`, s.cls)}</label>
+        <label>Phone / WhatsApp <input data-st="phone" data-id="${s.id}" value="${esc(s.phone || '')}" inputmode="tel"></label>
+        <label>முன் நிலுவை / Old pending <input data-st="old" data-id="${s.id}" value="${esc(s.old || '')}" inputmode="numeric" placeholder="0"></label>
+        <label>சேர்ந்த மாதம் / Joined <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sj`, s.join || thisYm())}</span></label>
+        <label>நின்ற மாதம் / Left from <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sl`, s.left || '', true)}</span></label>
+        <label style="flex:1 1 100%">நின்ற காரணம் / குறிப்பு — Reason / details <input data-st="leftNote" data-id="${s.id}" value="${esc(s.leftNote || '')}" placeholder="எ.கா. வேறு ஊர் சென்றார் / moved to another town"></label>
+        </div><p class="hint" style="margin-top:8px">நின்ற மாதம் முதல் அந்த மாணவர் வசூல் பக்கத்தில் வரமாட்டார். From the "left" month the student is no longer listed.</p>
+        <div class="row"><button class="btn ghost sm" data-act="stu" data-id="${s.id}">📄 அறிக்கை / Report</button><button class="linkbtn" data-act="delstu" data-id="${s.id}">மாணவரை நீக்கு / Delete student</button></div></div></details>`).join('') || '<p class="mute">இன்னும் மாணவர் இல்லை / No students yet.</p>'}
+    </div>`;
+  } else h += `<div class="card"><p>👆 முதலில் ஒரு வகுப்பு சேர்க்கவும். <span class="mute">First add a class.</span></p></div>`;
+  const inApp = /(^|; )fees_app=1/.test(document.cookie);
+  h += `<div class="card"><h2>கணக்கு <small>/ Account</small></h2>
+    <p>${paidUntil ? `${trial ? '🎁 இலவச சோதனை / Free trial' : '✅ செல்லுபடி / Valid till'}: <b>${new Date(paidUntil).toLocaleDateString('en-IN')}</b>` : ''}</p>
+    <div class="row">${inApp ? '' : '<a class="btn ghost" href="/pay">💳 சந்தா புதுப்பி / Renew</a>'}
+      <a class="btn ghost" href="/change-password">🔑 Password மாற்று / Change</a>
+      <form action="/api/auth/logout" method="post" style="margin:0"><button class="btn danger">வெளியேறு / Logout</button></form></div>
+    ${inApp ? '' : '<p class="hint" style="margin-top:12px">📱 App போல பயன்படுத்த / Use like an app: Chrome (⋮) → <b>Add to Home screen</b>. iPhone Safari: Share → <b>Add to Home Screen</b>.</p>'}</div>
+  <div class="card"><h2>காப்பு <small>/ Backup</small></h2>
+    <p class="mute">தரவு online-இல் தானாக சேமிக்கப்படுகிறது. Data is saved online automatically; you can also keep a backup file.</p>
+    <div class="row"><button class="btn" data-act="export">⬇ Backup பதிவிறக்கு / Download</button>
+    <label class="btn ghost" style="flex-direction:row;cursor:pointer;color:var(--accent)">⬆ Backup மீட்டெடு / Restore<input type="file" accept=".json" data-act="import" hidden></label></div></div>`;
+  app.innerHTML = h;
+}
+
+// ---------- ❓ help ----------
+function renderHelp() {
+  const sec = (t, b, open) => `<details${open ? ' open' : ''}><summary>${t}</summary><div class="hb">${b}</div></details>`;
+  app.innerHTML = `<div class="help"><div class="card"><h2>உதவி <small>/ How to use</small></h2><p class="mute" style="margin:0">ஒவ்வொரு பகுதியையும் தொட்டு படிக்கவும் · Tap a section to read.</p></div>
+  ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li><b>👥 மாணவர்</b> tab → <b>வகுப்பு / பிரிவு</b>-ல் பெயர் type செய்து <b>+ சேர்</b>.<div class="en">Students tab → type a class name (9th, 10th, Silambam, Dance…) → Add.</div></li>
+    <li>பெயரை மாற்ற அதே box-ல் type செய்தால் போதும். <div class="en">To rename, just edit the box.</div></li></ol>`, true)}
+  ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.<div class="en">Name, class, phone, joined month → Add student.</div></li>
+    <li>App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
+    <li>மாணவர் நின்றுவிட்டால், அவர் பெயரைத் தொட்டு <b>நின்ற மாதம்</b> தேர்வு செய்யவும் (பழைய பதிவுகள் இருக்கும்).<div class="en">Student stopped? Open them and choose the Left from month — old records stay.</div></li></ol>`)}
+  ${sec('3. மாத வசூல் பதிவு / Enter monthly fees', `<ol><li><b>📝 வசூல்</b> tab → மாதம், வருடம் தேர்வு → <b>தொடங்கு</b>.<div class="en">Collect tab → choose month &amp; year → Start.</div></li>
+    <li><b>முதல் மாதம்</b>: ஒவ்வொரு மாணவரின் <b>மாதக் கட்டணம்</b> type செய்யவும். அடுத்த மாதங்களில் அதே கட்டணம் <span class="ok"><b>பச்சை</b></span> நிறத்தில் தானாக வரும்.<div class="en">First month: type each student's fee. Later months fill it automatically (green). Type to change it.</div></li>
+    <li>கட்டிய தொகையை <b>வசூல் / Paid</b>-ல் போடவும். முழுவதும் கட்டினால் <b>✓ முழு</b> அழுத்தவும்.<div class="en">Enter the amount received in Paid, or press ✓ Full for the full due.</div></li>
+    <li>மீதி தொகை அடுத்த மாதத்திற்கு <b>நிலுவை</b>யாக தானாக செல்லும்.<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>
+    <div class="tip">மேலே: வசூல் (Collected), கட்டணம் (Fees), நிலுவை (Pending), கட்டியவர் எண்ணிக்கை.</div>`)}
+  ${sec('4. அறிக்கை / Reports', `<ol><li><b>📊 அறிக்கை</b>: மாத வாரியாக மொத்த வசூல், வகுப்பு வாரியாக, மாணவர் வாரியாக.<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>
+    <li>மாணவர் பெயரைத் தொட்டால் அவருடைய தனி அறிக்கை (மாதம், கட்டியது, தேதி, நிலுவை).<div class="en">Tap a student's name for their month-by-month report.</div></li>
+    <li>🖨 Print மூலம் PDF ஆக சேமிக்கலாம்.<div class="en">Use Print to save as PDF.</div></li></ol>`)}
+  ${sec('5. WhatsApp ரசீது / Receipt', `<ol><li>மாணவர் அறிக்கை → மாதம் தேர்வு → <b>📲 WhatsApp-ல் அனுப்பு</b>.<div class="en">Student report → pick month → Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>`)}
+  ${sec('6. வருகை / Attendance', `<ol><li><b>📅 வருகை</b> tab → தேதி தேர்வு → ஒவ்வொருவருக்கும் <b>P</b> (வந்தார்) / <b>A</b> (வரவில்லை).<div class="en">Attendance tab → pick date → tap P (present) or A (absent) for each student.</div></li>
+    <li>பெரும்பாலோர் வந்திருந்தால் வராதவர்களுக்கு A போட்டு, <b>மீதி அனைவரும் வந்தனர்</b> அழுத்தவும்.<div class="en">Mark the absent ones, then press Mark rest present.</div></li>
+    <li><b>📲</b> அழுத்தினால் பெற்றோருக்கு “இன்று வந்தார் / வரவில்லை” WhatsApp செல்லும்.<div class="en">Press 📲 to tell the parent their child was present / absent today.</div></li>
+    <li>மாத ரசீதிலும் வருகை எண்ணிக்கை வரும்.<div class="en">The monthly receipt also shows attendance.</div></li></ol>`)}
+  ${sec('7. நினைவூட்டல் &amp; குறிப்புகள் / Reminders &amp; notes', `<ol><li>கட்டாத மாணவருக்கு <b>📲 நினைவூட்டு</b> — நிலுவை தொகையுடன் பெற்றோருக்கு WhatsApp.<div class="en">Unpaid student? Press Send fee reminder — the parent gets the pending amount on WhatsApp.</div></li>
+    <li><b>⏳ நிலுவை உள்ளவர் மட்டும்</b> அழுத்தினால் கட்டாதவர் பட்டியல் மட்டும் வரும்.<div class="en">Pending only shows just the students who still owe.</div></li>
+    <li>மாணவர் அறிக்கையில் <b>📝 குறிப்புகள்</b> — மதிப்பெண், நடத்தை எழுதி அனுப்பலாம்.<div class="en">Student report → Notes: write marks / progress and send to the parent.</div></li></ol>`)}
+  ${sec('8. சிக்கல் / Problems', `<ol><li>“Internet இல்லை” என்றால் — இணைந்தவுடன் தானாக சேமிக்கப்படும்.<div class="en">“Offline” — it saves automatically when internet is back.</div></li>
+    <li>தவறான மாதம் தொடங்கிவிட்டால்: அந்த மாதம் → கீழே <b>இந்த மாதப் பதிவை நீக்கு</b>.<div class="en">Started a wrong month? Open it → Delete this month (bottom).</div></li>
+    <li>சந்தேகம்? <a href="/feedback">Feedback</a> / <a href="/contact">Contact</a>.</li></ol>`)}
+  </div>`;
+}
+
+function render() {
+  document.getElementById('title').textContent = S.settings.inst + ' — கட்டணம் / Fees';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view || (view === 'student' && b.dataset.view === 'report')));
+  ({entry: renderEntry, report: renderReport, students: renderStudents, student: renderStudent, help: renderHelp, att: renderAtt})[view]();
+}
+const stuById = id => S.settings.students.find(s => s.id === id);
+const filterList = (sel, q) => { q = q.trim().toLowerCase(); document.querySelectorAll(sel).forEach(el => { el.style.display = !q || el.dataset.name.includes(q) ? '' : 'none'; }); };
+
+document.addEventListener('input', e => {
+  const t = e.target, id = t.dataset.id, v = t.value;
+  if (t.dataset.act === 'q') return filterList('.stu', v);
+  if (t.dataset.act === 'q2') return filterList('details.ed', v);
+  if (t.dataset.s) { S.settings[t.dataset.s] = v; document.getElementById('title').textContent = v + ' — கட்டணம் / Fees'; save(); return; }
+  if (t.dataset.c) { const c = S.settings.classes.find(c => c.id === id); if (c) { c.name = v; save(); } return; }
+  if (t.dataset.st && t.tagName === 'INPUT') { const s = stuById(id); if (s) { s[t.dataset.st] = t.dataset.st === 'name' ? v : v.trim(); save(); } return; }
+  const f = t.dataset.f; if (!f) return;
+  const m = S.months[monthIdx(curYm)]; if (!m) return;
+  if (f === 'old') { const s = stuById(id); if (s) s.old = v.trim(); }
+  else if (f === 'fee') { m.fee = m.fee || {}; if (v.trim()) m.fee[id] = v.trim(); else delete m.fee[id]; }
+  else if (f === 'paid') {
+    m.paid = m.paid || {}; m.on = m.on || {};
+    if (v.trim()) { m.paid[id] = v.trim(); if (!m.on[id]) m.on[id] = today(); } else { delete m.paid[id]; delete m.on[id]; }
+  }
+  save(); updateEntry();
+});
+
+document.addEventListener('change', e => {
+  const t = e.target, id = t.dataset.id;
+  if (t.dataset.cur) {
+    const [y, mo] = curYm.split('-');
+    curYm = t.dataset.cur === 'm' ? `${y}-${String(num(t.value)).padStart(2, '0')}` : `${t.value}-${mo}`;
+    render(); return;
+  }
+  if (t.dataset.act === 'attdate') { if (t.value) { attDate = t.value; render(); } return; }
+  if (t.dataset.act === 'repyear') { repYear = num(t.value); render(); return; }
+  if (t.dataset.act === 'pickstu') { person = t.value; render(); return; }
+  if (t.dataset.act === 'slipm') { slipYm = t.value; return; }
+  if (t.dataset.st === 'cls') { const s = stuById(id); if (s) { s.cls = t.value; save(); } return; }
+  if (t.dataset.sj || t.dataset.sl) {
+    const s = stuById(id); if (!s) return;
+    const box = t.parentElement, sm = box.querySelector('select[data-' + (t.dataset.sj ? 'sj' : 'sl') + '="m"]'), sy = box.querySelector('select[data-' + (t.dataset.sj ? 'sj' : 'sl') + '="y"]');
+    if (t.dataset.sl && (!sm.value || !sy.value)) { if (!sm.value && !sy.value) { s.left = ''; save(); render(); } return; }
+    const v = `${sy.value}-${String(num(sm.value)).padStart(2, '0')}`;
+    if (t.dataset.sj) s.join = v; else s.left = v;
+    save(); render(); return;
+  }
+  if (t.dataset.act === 'import' && t.files[0]) {
+    t.files[0].text().then(txt => {
+      try { const d = JSON.parse(txt); if (!d.settings || !Array.isArray(d.months) || !Array.isArray(d.settings.students)) throw 0;
+        S = d; save(); render(); alert('Backup மீட்டெடுக்கப்பட்டது ✓ Restored'); }
+      catch (err) { alert('தவறான Backup கோப்பு / Invalid backup file'); }
+    });
+  }
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-view],[data-act]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+  if (b.dataset.view) { view = b.dataset.view; render(); window.scrollTo(0, 0); return; }
+  const a = b.dataset.act, id = b.dataset.id, st = S.settings;
+  if (a === 'prevm' || a === 'nextm') { curYm = addYm(curYm, a === 'prevm' ? -1 : 1); render(); }
+  else if (a === 'startm') startMonth(curYm);
+  else if (a === 'delm' && confirm(`${mLabel(curYm)} — இந்த மாதப் பதிவை நீக்கவா? Delete this month's entries?`)) { S.months.splice(monthIdx(curYm), 1); save(); render(); }
+  else if (a === 'full') {
+    const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k];
+    if (r.need && !isSet((m.fee || {})[id])) { const f = document.querySelector(`[data-f="fee"][data-id="${id}"]`); f.focus(); f.placeholder = 'முதலில் கட்டணம் / fee first'; return; }
+    const due = Math.max(0, r.prev + r.fee);
+    const p = document.querySelector(`[data-f="paid"][data-id="${id}"]`); p.value = due ? String(due) : '';
+    p.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+  else if (a === 'cls') { cls = id; render(); }
+  else if (a === 'unpaid') { unpaidOnly = !unpaidOnly; render(); }
+  else if (a === 'remind') { const s = stuById(id); sendWa(s.phone, remindText(S, s)); }
+  else if (a === 'prevd' || a === 'nextd') { const d = new Date(attDate + 'T12:00:00'); d.setDate(d.getDate() + (a === 'prevd' ? -1 : 1));
+    const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (v <= today()) { attDate = v; render(); } }
+  else if (a === 'mark') { S.att = S.att || {}; const day = S.att[attDate] = S.att[attDate] || {}, v = num(b.dataset.v);
+    if (day[id] === v) delete day[id]; else day[id] = v; if (!Object.keys(day).length) delete S.att[attDate]; save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
+  else if (a === 'allp') { S.att = S.att || {}; const day = S.att[attDate] = S.att[attDate] || {};
+    st.students.filter(s => activeIn(s, attDate.slice(0, 7)) && visibleClass(s) && !(s.id in day)).forEach(s => { day[s.id] = 1; }); save(); render(); }
+  else if (a === 'attwa') { const s = stuById(id), v = ((S.att || {})[attDate] || {})[id]; if (v === 1 || v === 0) sendWa(s.phone, attText(S, s, attDate, v === 1)); }
+  else if (a === 'addnote') { const s = stuById(person), ta = document.getElementById('note-t'), txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
+    const n = {d: today(), t: txt}; (s.notes = s.notes || []).push(n); save(); if (b.dataset.send) sendWa(s.phone, noteText(S, s, n)); render(); }
+  else if (a === 'notewa') { const s = stuById(person); sendWa(s.phone, noteText(S, s, s.notes[num(b.dataset.x)])); }
+  else if (a === 'delnote' && confirm('இந்த குறிப்பை நீக்கவா? Delete this note?')) { const s = stuById(person); s.notes.splice(num(b.dataset.x), 1); save(); render(); }
+  else if (a === 'addcls') {
+    const inp = document.getElementById('newcls'), n = inp.value.trim(); if (!n) { inp.focus(); return; }
+    st.classes.push({id: uid('c'), name: n}); save(); render(); document.getElementById('newcls').focus();
+  }
+  else if (a === 'delcls' && confirm('இந்த வகுப்பை நீக்கவா? Delete this class?')) { st.classes = st.classes.filter(c => c.id !== id); if (cls === id) cls = ''; save(); render(); }
+  else if (a === 'addstu') {
+    const name = document.getElementById('ns-name').value.trim();
+    if (!name) { document.getElementById('ns-name').focus(); return; }
+    const c = document.getElementById('ns-cls').value, mo = document.querySelector('[data-ns="m"]').value, y = document.querySelector('[data-ns="y"]').value;
+    st.students.push({id: uid('s'), name, cls: c, phone: document.getElementById('ns-phone').value.trim(), join: `${y}-${String(num(mo)).padStart(2, '0')}`, left: '', old: document.getElementById('ns-old').value.trim()});
+    st.lastCls = c; save(); render();
+    document.getElementById('ns-msg').textContent = `✓ ${name} சேர்க்கப்பட்டது / added`;
+    document.getElementById('ns-name').focus();
+  }
+  else if (a === 'delstu') {
+    const s = stuById(id);
+    if (s && confirm(`${s.name} — மாணவரையும் அவருடைய எல்லா வசூல் பதிவுகளையும் நீக்கவா? Delete this student and all their entries?\n(நின்றுவிட்டால் "நின்ற மாதம்" போதும் / If they only stopped, set "Left from" instead.)`)) {
+      st.students = st.students.filter(x => x.id !== id);
+      S.months.forEach(m => ['fee', 'paid', 'on'].forEach(f => { if (m[f]) delete m[f][id]; }));
+      Object.keys(S.att || {}).forEach(d => { delete S.att[d][id]; if (!Object.keys(S.att[d]).length) delete S.att[d]; });
+      save(); render();
+    }
+  }
+  else if (a === 'stu') { if (view !== 'student') backView = view; person = id; view = 'student'; render(); window.scrollTo(0, 0); }
+  else if (a === 'back') { view = backView || 'report'; render(); }
+  else if (a === 'gomonth') { curYm = b.dataset.ym; view = 'entry'; render(); window.scrollTo(0, 0); }
+  else if (a === 'print') window.print();
+  else if (a === 'wa' || a === 'share') {
+    const s = stuById(person), text = receipt(S, s, slipYm);
+    if (a === 'wa') window.open(waLink(s.phone, text), '_blank'); else navigator.share({text}).catch(() => {});
+  }
+  else if (a === 'export') {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
+    Object.assign(document.createElement('a'), {href: url, download: `fees-backup-${today()}.json`}).click();
+    URL.revokeObjectURL(url);
+  }
+});
+
+(async () => {
+  app.innerHTML = '<div class="card">ஏற்றுகிறது… Loading…</div>';
+  let r;
+  try { r = await fetch('/api/data', {cache: 'no-store', credentials: 'same-origin'}); } catch (e) { app.innerHTML = '<div class="card warn">Internet இணைப்பு இல்லை / No internet. மீண்டும் முயற்சிக்கவும் / Try again.</div>'; return; }
+  if (r.status === 401) return location.href = '/login';
+  if (r.status === 402) return location.href = '/pay';
+  const d = await r.json();
+  paidUntil = d.paidUntil || ''; trial = !!d.trial;
+  S = d.data && d.data.settings && Array.isArray(d.data.settings.students) ? d.data : defaults(d.name);
+  S.months.sort((a, b) => a.ym < b.ym ? -1 : 1);
+  if (S.months.length && monthIdx(curYm) < 0) curYm = S.months[S.months.length - 1].ym;
+  view = S.settings.students.length ? 'entry' : 'students';
+  setStatus('');
+  render();
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// Count phones using the Google Play app (see /api/app-ping and /admin), at most once an hour.
+if (/(^|; )fees_app=1/.test(document.cookie)) {
+  try {
+    const last = Number(localStorage.getItem('feesPing')) || 0;
+    if (Date.now() - last > 3600e3) {
+      localStorage.setItem('feesPing', String(Date.now()));
+      fetch('/api/app-ping', {method: 'POST', credentials: 'same-origin', keepalive: true}).catch(() => {});
+    }
+  } catch (e) {}
+}
+</script>
+</body>
+</html>

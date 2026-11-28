@@ -1,0 +1,25 @@
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1c2321;--mute:#66706c;--line:#d9dedb;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#121615;--card:#1b2120;--ink:#e8ecea;--mute:#9aa5a1;--line:#2f3836;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Tamil",sans-serif}
+a{color:var(--accent)}
+.top{background:var(--accent);padding:14px 16px}
+.top a{color:var(--accent-ink);text-decoration:none;font-weight:700;font-size:18px}
+.wrap{max-width:440px;margin:0 auto;padding:24px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+h1{font-size:22px;margin:0 0 6px}
+p.mute,.mute{color:var(--mute)}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px;background:var(--accent);color:var(--accent-ink);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn:disabled{opacity:.6}
+.err{color:var(--warn);font-size:14px}
+.price{font-size:36px;font-weight:800;margin:8px 0}
+.stack{display:flex;flex-direction:column;gap:10px}
+.foot{max-width:440px;margin:0 auto;padding:8px 16px 32px;text-align:center;font-size:13px;color:var(--mute)}
+.foot div{margin-top:4px}
+.legal h2{font-size:16px;margin:18px 0 4px}
+.legal ul{padding-left:20px}
+.wrap:has(.legal){max-width:760px}
