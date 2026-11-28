@@ -466,8 +466,9 @@ function newClassForm() {
     <label class="nc-t" ${t ? '' : 'hidden'}>Subject <select id="nc-sub" data-act="nc">${opts(SUBJECTS, 'All Subjects')}</select></label>
     <label class="nc-o" ${t ? 'hidden' : ''}>Class <select id="nc-act" data-act="nc">${opts(ACTIVITIES, 'Silambam')}</select></label>
     <label id="nc-otherw" hidden>Name <input id="nc-other" placeholder="Type class name"></label>
-    <label>Batch (optional) <input id="nc-batch" placeholder="e.g. Evening, Sat-Sun"></label>
-  </div><p><button class="btn" data-act="addcls">+ சேர் / Add class</button> <span id="nc-msg" class="warn"></span></p>`;
+    <label style="flex:1 1 220px">Batch / Time (optional) <input id="nc-batch" list="nc-times" placeholder="e.g. Morning, Evening, 6 PM, 10 AM"></label>
+    <datalist id="nc-times">${['Morning', 'Evening', 'Weekend (Sat-Sun)', '6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '6 PM - 7 PM', '10 AM - 11 AM'].map(x => `<option value="${x}">`).join('')}</datalist>
+  </div><p class="hint" style="margin:6px 0 0">Example: <b>Morning</b> · <b>Evening</b> · <b>6 PM</b> · <b>10 AM - 11 AM</b> · <b>Weekend (Sat-Sun)</b> — same class at 2 timings? Add it twice with different times.</p><p><button class="btn" data-act="addcls">+ சேர் / Add class</button> <span id="nc-msg" class="warn"></span></p>`;
 }
 function ncToggle() {
   ncType = document.getElementById('nc-type').value;
