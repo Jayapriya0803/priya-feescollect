@@ -85,6 +85,10 @@ details.ed .body{padding:0 12px 12px}
 .help .en{color:var(--mute);font-size:14px}
 .help .tip{background:var(--soft);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
 .search{width:100%;margin-bottom:10px}
+.clist{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.crow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);min-height:48px}
+.crow:last-child{border-bottom:0}
+.crow .cn{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .att{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:var(--card)}
 .att .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .att .pa{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:10px;min-width:48px;min-height:42px;cursor:pointer}
@@ -456,7 +460,7 @@ function renderStudent() {
 const STDS = ['LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th', 'College', 'Other'];
 const SUBJECTS = ['All Subjects', 'English', 'Tamil', 'Maths', 'Physics', 'Chemistry', 'Biology', 'Social Science', 'Science', 'Hindi', 'Computer Science', 'Accountancy', 'Commerce', 'Other'];
 const ACTIVITIES = ['Silambam', 'Western Dance', 'Classical Dance', 'Chess', 'Music', 'Keyboard', 'Drawing', 'Yoga', 'Karate', 'Abacus', 'Spoken English', 'Other'];
-let ncType = 't';
+let ncType = 't', editCls = '';
 const opts = (L, v) => L.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
 function newClassForm() {
   const t = ncType === 't';
@@ -497,8 +501,11 @@ function renderStudents() {
   let h = `<div class="card"><h2>நிறுவனம் <small>/ Institution</small></h2>
     <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label></div>
   <div class="card"><h2>வகுப்பு / பிரிவு <small>/ Classes &amp; batches (${C.length})</small></h2>
-    ${C.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" style="flex:1;min-width:0">
-      <span class="tag">${cnt(c.id)} மாணவர்</span>${cnt(c.id) ? '' : `<button class="linkbtn" data-act="delcls" data-id="${c.id}">நீக்கு / Delete</button>`}</div>`).join('')}
+    ${C.length ? `<div class="clist">${C.map(c => editCls === c.id
+      ? `<div class="crow"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" style="flex:1;min-width:0"><button class="btn sm" data-act="clsdone">✓ Done</button></div>`
+      : `<div class="crow"><span class="cn">📘 ${esc(c.name)}</span><span class="tag">${cnt(c.id)} students</span>
+        <button class="linkbtn" style="color:var(--accent)" data-act="editcls" data-id="${c.id}">✏️ Edit</button>${cnt(c.id) ? '' : `<button class="linkbtn" data-act="delcls" data-id="${c.id}">Delete</button>`}</div>`).join('')}</div>
+      <h3 style="margin:14px 0 4px;font-size:15px">+ புதிய வகுப்பு / New class</h3>` : ''}
     ${newClassForm()}</div>`;
   if (C.length) {
     h += `<div class="card" id="addcard"><h2>மாணவர் சேர் <small>/ Add student</small></h2><div class="row">
@@ -658,6 +665,8 @@ document.addEventListener('click', e => {
     if (st.classes.some(c => c.name.toLowerCase() === n.toLowerCase())) { msg.textContent = `"${n}" already added`; return; }
     st.classes.push({id: uid('c'), name: n}); save(); render();
   }
+  else if (a === 'editcls') { editCls = id; render(); const i = document.querySelector(`[data-c="name"][data-id="${id}"]`); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+  else if (a === 'clsdone') { editCls = ''; render(); }
   else if (a === 'delcls' && confirm('இந்த வகுப்பை நீக்கவா? Delete this class?')) { st.classes = st.classes.filter(c => c.id !== id); if (cls === id) cls = ''; save(); render(); }
   else if (a === 'addstu') {
     const name = document.getElementById('ns-name').value.trim();
