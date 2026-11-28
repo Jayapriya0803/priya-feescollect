@@ -4,7 +4,7 @@ import "./globals.css";
 import SwRegister from "./sw-register";
 
 export const metadata: Metadata = {
-  title: "கட்டண கணக்கு — Fees Kanakku",
+  title: "கட்டண கணக்கு — Fees Details",
   description: "Tuition / class மாணவர் கட்டண கணக்கு — மாத வசூல், நிலுவை, மாணவர் அறிக்கை",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#4338ca" };
@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ta">
       <body>
         <SwRegister />
-        <header className="top"><Link href="/">கட்டண கணக்கு · Fees Kanakku</Link></header>
+        <header className="top"><Link href="/">கட்டண கணக்கு · Fees Details</Link></header>
         <main className="wrap">{children}</main>
         <footer className="foot">
           <Link href="/feedback">Feedback</Link> · <Link href="/contact">Contact Us</Link> · <Link href="/terms">Terms</Link> ·{" "}

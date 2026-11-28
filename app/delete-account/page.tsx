@@ -3,14 +3,14 @@ import { SITE } from "@/lib/site";
 export const metadata = { title: "Delete account – கட்டண கணக்கு" };
 
 export default function DeleteAccount() {
-  const subject = encodeURIComponent("Delete my Fees Kanakku account");
+  const subject = encodeURIComponent("Delete my Fees Details account");
   return (
     <div className="card legal">
       <h1>Delete your account</h1>
       <p className="mute">{SITE.brand} · {SITE.company}</p>
       <h2>How to request deletion</h2>
       <ol>
-        <li>Email <a href={`mailto:${SITE.email}?subject=${subject}`}>{SITE.email}</a> with the subject <b>&quot;Delete my Fees Kanakku account&quot;</b>.</li>
+        <li>Email <a href={`mailto:${SITE.email}?subject=${subject}`}>{SITE.email}</a> with the subject <b>&quot;Delete my Fees Details account&quot;</b>.</li>
         <li>Include your <b>institution name</b> and <b>username</b>. Send it from the email address or phone number you registered with, if you gave one.</li>
         <li>We confirm and delete the account within <b>7 days</b>.</li>
       </ol>

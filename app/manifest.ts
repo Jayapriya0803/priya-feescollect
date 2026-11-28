@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "கட்டண கணக்கு — Fees Kanakku",
+    name: "கட்டண கணக்கு — Fees Details",
     short_name: "கட்டண கணக்கு",
     description: "மாணவர் கட்டண கணக்கு — Student fees collection",
     lang: "ta",

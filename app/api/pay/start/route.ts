@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     order_id: order.id,
     amount: order.amount,
     currency: order.currency,
-    name: "Fees Kanakku",
+    name: "Fees Details",
     description: `${g.name} - 1 year subscription`,
     notes: { group_id: String(g.id) },
     callback_url: `${origin}/api/pay/callback`,

@@ -37,7 +37,7 @@ export async function createPayment(merchantOrderId: string, amountPaise: number
     body: JSON.stringify({
       merchantOrderId, amount: amountPaise, expireAfter: 1200,
       metaInfo: { udf1: `group ${groupId}` },
-      paymentFlow: { type: "PG_CHECKOUT", message: "Fees Kanakku 1 year subscription", merchantUrls: { redirectUrl } },
+      paymentFlow: { type: "PG_CHECKOUT", message: "Fees Details 1 year subscription", merchantUrls: { redirectUrl } },
     }),
   });
   if (!res.ok) throw new Error(`PhonePe pay failed: ${res.status} ${await res.text()}`);

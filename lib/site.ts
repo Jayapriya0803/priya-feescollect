@@ -1,5 +1,5 @@
 export const SITE = {
-  brand: "Fees Kanakku (கட்டண கணக்கு)",
+  brand: "Fees Details (கட்டண கணக்கு)",
   company: "P Square Enterprises",
   owner: "Prabu Jayapriya",
   email: "jp.naga85@gmail.com",
