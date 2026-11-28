@@ -120,10 +120,10 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
   <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
     <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
   <nav>
-    <button data-view="entry"><span class="ic">📝</span>வசூல்<small>Collect</small></button>
+    <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
     <button data-view="att"><span class="ic">📅</span>வருகை<small>Attendance</small></button>
     <button data-view="report"><span class="ic">📊</span>அறிக்கை<small>Report</small></button>
-    <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
+    <button data-view="entry"><span class="ic">📝</span>வசூல்<small>Collect</small></button>
     <button data-view="help"><span class="ic">❓</span>உதவி<small>Help</small></button>
   </nav>
 </header>
@@ -907,7 +907,7 @@ document.addEventListener("click", (e) => {
   S = d.data && d.data.settings && Array.isArray(d.data.settings.students) ? d.data : defaults(d.name);
   S.months.sort((a, b) => a.ym < b.ym ? -1 : 1);
   if (S.months.length && monthIdx(curYm) < 0) curYm = S.months[S.months.length - 1].ym;
-  view = S.settings.students.length ? "entry" : "students";
+  view = "students";
   setStatus("");
   render();
 })();
