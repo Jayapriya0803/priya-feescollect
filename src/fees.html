@@ -14,6 +14,7 @@
 <style>
 :root{--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
 @media (prefers-color-scheme:dark){:root{--bg:#13141b;--card:#1c1d27;--ink:#e9e9f0;--mute:#9c9fb0;--line:#30323f;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066;--ok:#47cd89;--hl:#3a3216;--soft:#262744}}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
@@ -451,6 +452,43 @@ function renderStudent() {
 }
 
 // ---------- 👥 students & classes ----------
+// Class picker: Tuition → standard + subject, Others → activity. "Other" lets them type a name.
+const STDS = ['LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th', 'College', 'Other'];
+const SUBJECTS = ['All Subjects', 'English', 'Tamil', 'Maths', 'Physics', 'Chemistry', 'Biology', 'Social Science', 'Science', 'Hindi', 'Computer Science', 'Accountancy', 'Commerce', 'Other'];
+const ACTIVITIES = ['Silambam', 'Western Dance', 'Classical Dance', 'Chess', 'Music', 'Keyboard', 'Drawing', 'Yoga', 'Karate', 'Abacus', 'Spoken English', 'Other'];
+let ncType = 't';
+const opts = (L, v) => L.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
+function newClassForm() {
+  const t = ncType === 't';
+  return `<div class="row" id="ncform" style="margin-top:6px">
+    <label>Type <select id="nc-type" data-act="nc"><option value="t" ${t ? 'selected' : ''}>📚 Tuition</option><option value="o" ${t ? '' : 'selected'}>🥋 Others</option></select></label>
+    <label class="nc-t" ${t ? '' : 'hidden'}>Standard <select id="nc-std" data-act="nc">${opts(STDS, '10th')}</select></label>
+    <label class="nc-t" ${t ? '' : 'hidden'}>Subject <select id="nc-sub" data-act="nc">${opts(SUBJECTS, 'All Subjects')}</select></label>
+    <label class="nc-o" ${t ? 'hidden' : ''}>Class <select id="nc-act" data-act="nc">${opts(ACTIVITIES, 'Silambam')}</select></label>
+    <label id="nc-otherw" hidden>Name <input id="nc-other" placeholder="Type class name"></label>
+    <label>Batch (optional) <input id="nc-batch" placeholder="e.g. Evening, Sat-Sun"></label>
+  </div><p><button class="btn" data-act="addcls">+ சேர் / Add class</button> <span id="nc-msg" class="warn"></span></p>`;
+}
+function ncToggle() {
+  ncType = document.getElementById('nc-type').value;
+  const t = ncType === 't';
+  document.querySelectorAll('#ncform .nc-t').forEach(e => { e.hidden = !t; });
+  document.querySelectorAll('#ncform .nc-o').forEach(e => { e.hidden = t; });
+  const other = t ? (document.getElementById('nc-std').value === 'Other' || document.getElementById('nc-sub').value === 'Other') : document.getElementById('nc-act').value === 'Other';
+  document.getElementById('nc-otherw').hidden = !other;
+}
+function ncName() {
+  const v = id => document.getElementById(id).value, other = document.getElementById('nc-other').value.trim();
+  let n;
+  if (ncType === 't') {
+    const std = v('nc-std'), sub = v('nc-sub');
+    if ((std === 'Other' || sub === 'Other') && !other) return '';
+    n = [std === 'Other' ? other : std, sub === 'Other' ? (std === 'Other' ? '' : other) : sub].filter(Boolean).join(' — ');
+  } else { const a = v('nc-act'); if (a === 'Other' && !other) return ''; n = a === 'Other' ? other : a; }
+  const batch = document.getElementById('nc-batch').value.trim();
+  return batch ? `${n} (${batch})` : n;
+}
+
 function renderStudents() {
   const st = S.settings, C = st.classes;
   const cnt = id => st.students.filter(s => s.cls === id).length;
@@ -458,10 +496,9 @@ function renderStudents() {
   let h = `<div class="card"><h2>நிறுவனம் <small>/ Institution</small></h2>
     <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label></div>
   <div class="card"><h2>வகுப்பு / பிரிவு <small>/ Classes &amp; batches (${C.length})</small></h2>
-    <p class="hint">எ.கா. / e.g. 9th, 10th, 12th Maths, Silambam, Dance, Keyboard — Evening batch</p>
     ${C.map(c => `<div class="row" style="margin-bottom:8px;align-items:center;flex-wrap:nowrap"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" style="flex:1;min-width:0">
       <span class="tag">${cnt(c.id)} மாணவர்</span>${cnt(c.id) ? '' : `<button class="linkbtn" data-act="delcls" data-id="${c.id}">நீக்கு / Delete</button>`}</div>`).join('')}
-    <div class="row" style="flex-wrap:nowrap"><input id="newcls" placeholder="புதிய வகுப்பு / New class (e.g. 10th)" style="flex:1;min-width:0"><button class="btn" data-act="addcls">+ சேர் / Add</button></div></div>`;
+    ${newClassForm()}</div>`;
   if (C.length) {
     h += `<div class="card" id="addcard"><h2>மாணவர் சேர் <small>/ Add student</small></h2><div class="row">
       <label>பெயர் / Name <input id="ns-name"></label>
@@ -484,7 +521,7 @@ function renderStudents() {
         </div><p class="hint" style="margin-top:8px">நின்ற மாதம் முதல் அந்த மாணவர் வசூல் பக்கத்தில் வரமாட்டார். From the "left" month the student is no longer listed.</p>
         <div class="row"><button class="btn ghost sm" data-act="stu" data-id="${s.id}">📄 அறிக்கை / Report</button><button class="linkbtn" data-act="delstu" data-id="${s.id}">மாணவரை நீக்கு / Delete student</button></div></div></details>`).join('') || '<p class="mute">இன்னும் மாணவர் இல்லை / No students yet.</p>'}
     </div>`;
-  } else h += `<div class="card"><p>👆 முதலில் ஒரு வகுப்பு சேர்க்கவும். <span class="mute">First add a class.</span></p></div>`;
+  } else h += `<div class="card"><p>👆 முதலில் ஒரு வகுப்பு சேர்க்கவும் (Tuition / Others). <span class="mute">First add a class.</span></p></div>`;
   const inApp = /(^|; )fees_app=1/.test(document.cookie);
   h += `<div class="card"><h2>கணக்கு <small>/ Account</small></h2>
     <p>${paidUntil ? `${trial ? '🎁 இலவச சோதனை / Free trial' : '✅ செல்லுபடி / Valid till'}: <b>${new Date(paidUntil).toLocaleDateString('en-IN')}</b>` : ''}</p>
@@ -503,7 +540,7 @@ function renderStudents() {
 function renderHelp() {
   const sec = (t, b, open) => `<details${open ? ' open' : ''}><summary>${t}</summary><div class="hb">${b}</div></details>`;
   app.innerHTML = `<div class="help"><div class="card"><h2>உதவி <small>/ How to use</small></h2><p class="mute" style="margin:0">ஒவ்வொரு பகுதியையும் தொட்டு படிக்கவும் · Tap a section to read.</p></div>
-  ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li><b>👥 மாணவர்</b> tab → <b>வகுப்பு / பிரிவு</b>-ல் பெயர் type செய்து <b>+ சேர்</b>.<div class="en">Students tab → type a class name (9th, 10th, Silambam, Dance…) → Add.</div></li>
+  ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li><b>👥 மாணவர்</b> tab → <b>வகுப்பு</b>-ல் Tuition அல்லது Others தேர்வு செய்து <b>+ சேர்</b>.<div class="en">Students tab → choose Tuition (standard + subject) or Others (Silambam, Western Dance, Classical Dance, Chess…) → Add class. Not in the list? Choose Other and type it.</div></li>
     <li>பெயரை மாற்ற அதே box-ல் type செய்தால் போதும். <div class="en">To rename, just edit the box.</div></li></ol>`, true)}
   ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.<div class="en">Name, class, phone, joined month → Add student.</div></li>
     <li>App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
@@ -563,6 +600,7 @@ document.addEventListener('change', e => {
     curYm = t.dataset.cur === 'm' ? `${y}-${String(num(t.value)).padStart(2, '0')}` : `${t.value}-${mo}`;
     render(); return;
   }
+  if (t.dataset.act === 'nc') { ncToggle(); return; }
   if (t.dataset.act === 'attdate') { if (t.value) { attDate = t.value; render(); } return; }
   if (t.dataset.act === 'repyear') { repYear = num(t.value); render(); return; }
   if (t.dataset.act === 'pickstu') { person = t.value; render(); return; }
@@ -614,8 +652,10 @@ document.addEventListener('click', e => {
   else if (a === 'notewa') { const s = stuById(person); sendWa(s.phone, noteText(S, s, s.notes[num(b.dataset.x)])); }
   else if (a === 'delnote' && confirm('இந்த குறிப்பை நீக்கவா? Delete this note?')) { const s = stuById(person); s.notes.splice(num(b.dataset.x), 1); save(); render(); }
   else if (a === 'addcls') {
-    const inp = document.getElementById('newcls'), n = inp.value.trim(); if (!n) { inp.focus(); return; }
-    st.classes.push({id: uid('c'), name: n}); save(); render(); document.getElementById('newcls').focus();
+    const n = ncName(), msg = document.getElementById('nc-msg');
+    if (!n) { document.getElementById('nc-other').focus(); msg.textContent = 'Type the class name'; return; }
+    if (st.classes.some(c => c.name.toLowerCase() === n.toLowerCase())) { msg.textContent = `"${n}" already added`; return; }
+    st.classes.push({id: uid('c'), name: n}); save(); render();
   }
   else if (a === 'delcls' && confirm('இந்த வகுப்பை நீக்கவா? Delete this class?')) { st.classes = st.classes.filter(c => c.id !== id); if (cls === id) cls = ''; save(); render(); }
   else if (a === 'addstu') {
