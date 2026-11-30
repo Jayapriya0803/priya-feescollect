@@ -23,6 +23,8 @@ header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;paddin
 header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{font-size:12px;opacity:.9;white-space:nowrap}
 .hright{display:flex;align-items:center;gap:10px;flex:none}
+.langsel{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:3px 6px;font:inherit;font-size:13px;cursor:pointer;opacity:.9;max-width:96px}
+.langsel option{color:#1d1f2b;background:#fff}
 .outbtn{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;opacity:.9}
 nav{display:flex;gap:6px;max-width:1000px;margin:8px auto 0}
 nav button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
@@ -122,6 +124,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <body>
 <header>
   <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
+    <select id="lang" class="langsel" title="Language / மொழி" aria-label="Language"><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option></select>
     <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
   <nav>
     <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
@@ -141,6 +144,53 @@ const fmt0 = n => Math.round(n).toLocaleString('en-IN');
 const rs = n => '₹' + fmt0(n);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// ---------- language ----------
+// The app is written in Tamil + English. For another language, every Tamil phrase on the page (and in
+// WhatsApp messages / pop-ups) is swapped using /lang/<code>.json, built from src/lang.json.
+// Help sentences go through H() as whole sentences so they translate naturally.
+const LANG_KEY = 'feesLang', LANG_DATA = 'feesLangData';
+let lang = 'ta', dict = null, dictRe = null;
+try { lang = localStorage.getItem(LANG_KEY) || 'ta'; } catch (e) {}
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function setDict(d) {
+  dict = d;
+  const keys = Object.keys(d.runs).sort((a, b) => b.length - a.length).map(escRe);
+  dictRe = keys.length ? new RegExp('(^|[^\\u0B80-\\u0BFF])(' + keys.join('|') + ')(?![\\u0B80-\\u0BFF])', 'g') : null;
+}
+const tr = s => !dictRe || lang === 'ta' ? s : String(s).replace(dictRe, (m, pre, k) => pre + dict.runs[k]);
+const H = s => (dict && lang !== 'ta' && dict.help[s]) || s;
+const ask = m => confirm(tr(m)), say = m => alert(tr(m));
+const TAMIL = /[\u0B80-\u0BFF]/;
+function trNode(n) {
+  if (!dictRe) return;
+  if (n.nodeType === 3) { if (TAMIL.test(n.nodeValue)) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+  if (n.nodeType !== 1) return;
+  if (n.id === 'lang') return;
+  ['placeholder', 'title'].forEach(a => { const v = n.getAttribute(a); if (v && TAMIL.test(v)) { const t = tr(v); if (t !== v) n.setAttribute(a, t); } });
+  for (let c = n.firstChild; c; c = c.nextSibling) trNode(c);
+}
+function trAll() { if (!dictRe) return; trNode(document.body); document.title = tr(document.title); }
+if (lang !== 'ta') {
+  try { const c = JSON.parse(localStorage.getItem(LANG_DATA) || 'null'); if (c && c.lang === lang && c.d && c.d.runs) setDict(c.d); } catch (e) {}
+  document.documentElement.lang = lang;
+  if (window.MutationObserver) new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'childList') m.addedNodes.forEach(trNode); else trNode(m.target);
+  })).observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title']});
+}
+const loadLang = code => fetch('/lang/' + code + '.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(d => { try { localStorage.setItem(LANG_DATA, JSON.stringify({lang: code, d})); } catch (e) {} return d; });
+const langSel = document.getElementById('lang');
+langSel.value = lang;
+langSel.addEventListener('change', () => {
+  const code = langSel.value;
+  const go = () => { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} location.reload(); };
+  if (code === 'ta') return go();
+  langSel.disabled = true;
+  loadLang(code).then(go).catch(() => { langSel.disabled = false; langSel.value = lang; alert('Internet needed to change language. Please try again.'); });
+});
+// Refresh the saved translation in the background (picks up new / corrected words).
+if (lang !== 'ta') loadLang(lang).then(d => { const first = !dictRe; setDict(d); if (first) trAll(); }).catch(() => {});
+trAll();
 const thisYm = () => today().slice(0, 7);
 const MONTHS = ['ஜனவரி', 'பிப்ரவரி', 'மார்ச்', 'ஏப்ரல்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆகஸ்ட்', 'செப்டம்பர்', 'அக்டோபர்', 'நவம்பர்', 'டிசம்பர்'];
 const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -199,9 +249,10 @@ let view = 'entry', curYm = thisYm(), cls = '', repYear = new Date().getFullYear
 let paidUntil = '', trial = false, attDate = today(), unpaidOnly = false;
 const statusEl = document.getElementById('status');
 const setStatus = t => { statusEl.textContent = t; };
-let saveTimer = null, saving = Promise.resolve();
+let saveTimer = null, saving = Promise.resolve(), unsaved = false;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  unsaved = true;
   setStatus('சேமிக்கிறது… Saving');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { saving = saving.then(pushNow); }, 800);
@@ -212,10 +263,10 @@ async function pushNow() {
     if (r.status === 401) return location.href = '/login';
     if (r.status === 402) return location.href = '/pay';
     setStatus(r.ok ? 'சேமிக்கப்பட்டது ✓ Saved' : '⚠ சேமிக்க முடியவில்லை / Not saved — retrying');
-    if (!r.ok) save();
+    if (r.ok) unsaved = false; else save();
   } catch (e) { setStatus('⚠ Internet இல்லை / Offline — will save later'); setTimeout(save, 5000); }
 }
-window.addEventListener('beforeunload', e => { if (statusEl.textContent.includes('சேமிக்கிறது')) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (unsaved) e.preventDefault(); });
 const app = document.getElementById('app');
 const monthIdx = ym => S.months.findIndex(m => m.ym === ym);
 const visibleClass = st => !cls || st.cls === cls;
@@ -402,7 +453,7 @@ function attText(S, st, d, p) {
 function noteText(S, st, n) { return [`*${S.settings.inst}*`, `மாணவர் / Student: *${st.name}* (${className(S, st.cls)})`, `${dmy(n.d)}`, '', n.t].join('\n'); }
 // Attendance of one student in a month: present / absent days marked.
 function attMonth(S, id, ym) { let p = 0, a = 0; Object.keys(S.att || {}).forEach(d => { if (d.slice(0, 7) !== ym) return; const v = S.att[d][id]; if (v === 1) p++; else if (v === 0) a++; }); return {p, a}; }
-const sendWa = (phone, text) => window.open(waLink(phone, text), '_blank');
+const sendWa = (phone, text) => window.open(waLink(phone, tr(text)), '_blank');
 // Class days: class.days = [0..6] (0 = Sunday). Empty / missing = every day.
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -608,33 +659,33 @@ function renderStudents() {
 function renderHelp() {
   const sec = (t, b, open) => `<details${open ? ' open' : ''}><summary>${t}</summary><div class="hb">${b}</div></details>`;
   app.innerHTML = `<div class="help"><div class="card"><h2>உதவி <small>/ How to use</small></h2><p class="mute" style="margin:0">ஒவ்வொரு பகுதியையும் தொட்டு படிக்கவும் · Tap a section to read.</p></div>
-  ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li><b>👥 மாணவர்</b> tab → <b>வகுப்பு</b>-ல் Tuition, Sports அல்லது Arts / Culturals தேர்வு செய்து <b>+ சேர்</b>.<div class="en">Students tab → choose Tuition (standard + subject), Sports (Silambam, Karate, Cricket, Badminton…) or Arts / Culturals (Bharatanatyam, Western Dance, Carnatic Vocal, Keyboard, Drawing, Abacus…) → Add class. Not in the list? Choose Other and type it.</div></li>
-    <li>பெயரை மாற்ற அதே box-ல் type செய்தால் போதும். <div class="en">To rename, just edit the box.</div></li></ol>`, true)}
-  ${sec('🏫 வேறு பள்ளியில் வகுப்பு / Class at another school', `<ol><li>புதிய வகுப்பு சேர்க்கும்போது <b>🏫 Class at another school</b> tick செய்து, பள்ளி பெயர், பள்ளி phone எண் போடவும்.<div class="en">When adding the class, tick “Class at another school” and enter the school name and phone.</div></li>
-    <li>அந்த வகுப்பு மாணவர்களுக்கு phone தேவையில்லை — எல்லா WhatsApp-ம் பள்ளி எண்ணுக்கு, மாணவர் பெயருடன் செல்லும்.<div class="en">No student phone needed — every message goes to the school's number with the student's name.</div></li>
-    <li>வருகை, நிலுவை பட்டியலை முழு வகுப்புக்கும் ஒரே message-ஆக அனுப்பலாம்.<div class="en">You can send the whole class's attendance or pending list to the school in one message.</div></li></ol>`)}
-  ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.<div class="en">Name, class, phone, joined month → Add student.</div></li>
-    <li>App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
-    <li>மாணவர் நின்றுவிட்டால், அவர் பெயரைத் தொட்டு <b>நின்ற மாதம்</b> தேர்வு செய்யவும் (பழைய பதிவுகள் இருக்கும்).<div class="en">Student stopped? Open them and choose the Left from month — old records stay.</div></li></ol>`)}
-  ${sec('3. மாத வசூல் பதிவு / Enter monthly fees', `<ol><li><b>📝 வசூல்</b> tab → மாதம், வருடம் தேர்வு → <b>தொடங்கு</b>.<div class="en">Collect tab → choose month &amp; year → Start.</div></li>
-    <li><b>முதல் மாதம்</b>: ஒவ்வொரு மாணவரின் <b>மாதக் கட்டணம்</b> type செய்யவும். அடுத்த மாதங்களில் அதே கட்டணம் <span class="ok"><b>பச்சை</b></span> நிறத்தில் தானாக வரும்.<div class="en">First month: type each student's fee. Later months fill it automatically (green). Type to change it.</div></li>
-    <li>கட்டிய தொகையை <b>வசூல் / Paid</b>-ல் போடவும். முழுவதும் கட்டினால் <b>✓ முழு</b> அழுத்தவும்.<div class="en">Enter the amount received in Paid, or press ✓ Full for the full due.</div></li>
-    <li>மீதி தொகை அடுத்த மாதத்திற்கு <b>நிலுவை</b>யாக தானாக செல்லும்.<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>
-    <div class="tip">மேலே: வசூல் (Collected), கட்டணம் (Fees), நிலுவை (Pending), கட்டியவர் எண்ணிக்கை.</div>`)}
-  ${sec('4. அறிக்கை / Reports', `<ol><li><b>📊 அறிக்கை</b>: மாத வாரியாக மொத்த வசூல், வகுப்பு வாரியாக, மாணவர் வாரியாக.<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>
-    <li>மாணவர் பெயரைத் தொட்டால் அவருடைய தனி அறிக்கை (மாதம், கட்டியது, தேதி, நிலுவை).<div class="en">Tap a student's name for their month-by-month report.</div></li>
-    <li>🖨 Print மூலம் PDF ஆக சேமிக்கலாம்.<div class="en">Use Print to save as PDF.</div></li></ol>`)}
-  ${sec('5. WhatsApp ரசீது / Receipt', `<ol><li>மாணவர் அறிக்கை → மாதம் தேர்வு → <b>📲 WhatsApp-ல் அனுப்பு</b>.<div class="en">Student report → pick month → Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>`)}
-  ${sec('6. வருகை / Attendance', `<ol><li><b>📅 வருகை</b> tab → தேதி தேர்வு → ஒவ்வொருவருக்கும் <b>P</b> (வந்தார்) / <b>A</b> (வரவில்லை).<div class="en">Attendance tab → pick date → tap P (present) or A (absent) for each student.</div></li>
-    <li>பெரும்பாலோர் வந்திருந்தால் வராதவர்களுக்கு A போட்டு, <b>மீதி அனைவரும் வந்தனர்</b> அழுத்தவும்.<div class="en">Mark the absent ones, then press Mark rest present.</div></li>
-    <li>வராதவருக்கு (A) மட்டும் <b>📲</b> வரும் — நீங்கள் அழுத்தினால் மட்டுமே “இன்று வரவில்லை” WhatsApp செல்லும். தானாக எதுவும் அனுப்பப்படாது.<div class="en">📲 appears only for absent students; a message goes only when you tap it. Nothing is sent automatically.</div></li>
-    <li>வாரம் ஒருமுறை / மாற்று நாள் வகுப்பு: வகுப்பு சேர்க்கும்போது (அல்லது ✏️ Edit) <b>Class days</b> tick செய்யவும் (எ.கா. Sun மட்டும், அல்லது Mon, Wed, Fri). அந்த நாட்களில் மட்டும் வருகை பட்டியலில் வரும்.<div class="en">Weekly / alternate-day class: tick its Class days (e.g. only Sun, or Mon, Wed, Fri). It shows in attendance only on those days; other days never count as absent.</div></li>
-    <li>மாத ரசீதிலும் வருகை எண்ணிக்கை வரும்.<div class="en">The monthly receipt also shows attendance.</div></li></ol>`)}
-  ${sec('7. நினைவூட்டல் &amp; குறிப்புகள் / Reminders &amp; notes', `<ol><li>கட்டாத மாணவருக்கு <b>📲 நினைவூட்டு</b> — நிலுவை தொகையுடன் பெற்றோருக்கு WhatsApp.<div class="en">Unpaid student? Press Send fee reminder — the parent gets the pending amount on WhatsApp.</div></li>
-    <li><b>⏳ நிலுவை உள்ளவர் மட்டும்</b> அழுத்தினால் கட்டாதவர் பட்டியல் மட்டும் வரும்.<div class="en">Pending only shows just the students who still owe.</div></li>
-    <li>மாணவர் அறிக்கையில் <b>📝 குறிப்புகள்</b> — மதிப்பெண், நடத்தை எழுதி அனுப்பலாம்.<div class="en">Student report → Notes: write marks / progress and send to the parent.</div></li></ol>`)}
-  ${sec('8. சிக்கல் / Problems', `<ol><li>“Internet இல்லை” என்றால் — இணைந்தவுடன் தானாக சேமிக்கப்படும்.<div class="en">“Offline” — it saves automatically when internet is back.</div></li>
-    <li>தவறான மாதம் தொடங்கிவிட்டால்: அந்த மாதம் → கீழே <b>இந்த மாதப் பதிவை நீக்கு</b>.<div class="en">Started a wrong month? Open it → Delete this month (bottom).</div></li>
+  ${sec('1. வகுப்பு சேர்க்க / Add classes', `<ol><li>${H('<b>👥 மாணவர்</b> tab → <b>வகுப்பு</b>-ல் Tuition, Sports அல்லது Arts / Culturals தேர்வு செய்து <b>+ சேர்</b>.')}<div class="en">Students tab → choose Tuition (standard + subject), Sports (Silambam, Karate, Cricket, Badminton…) or Arts / Culturals (Bharatanatyam, Western Dance, Carnatic Vocal, Keyboard, Drawing, Abacus…) → Add class. Not in the list? Choose Other and type it.</div></li>
+    <li>${H('பெயரை மாற்ற அதே box-ல் type செய்தால் போதும். ')}<div class="en">To rename, just edit the box.</div></li></ol>`, true)}
+  ${sec('🏫 வேறு பள்ளியில் வகுப்பு / Class at another school', `<ol><li>${H('புதிய வகுப்பு சேர்க்கும்போது <b>🏫 Class at another school</b> tick செய்து, பள்ளி பெயர், பள்ளி phone எண் போடவும்.')}<div class="en">When adding the class, tick “Class at another school” and enter the school name and phone.</div></li>
+    <li>${H('அந்த வகுப்பு மாணவர்களுக்கு phone தேவையில்லை — எல்லா WhatsApp-ம் பள்ளி எண்ணுக்கு, மாணவர் பெயருடன் செல்லும்.')}<div class="en">No student phone needed — every message goes to the school's number with the student's name.</div></li>
+    <li>${H('வருகை, நிலுவை பட்டியலை முழு வகுப்புக்கும் ஒரே message-ஆக அனுப்பலாம்.')}<div class="en">You can send the whole class's attendance or pending list to the school in one message.</div></li></ol>`)}
+  ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>${H('பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.')}<div class="en">Name, class, phone, joined month → Add student.</div></li>
+    <li>${H('App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.')}<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
+    <li>${H('மாணவர் நின்றுவிட்டால், அவர் பெயரைத் தொட்டு <b>நின்ற மாதம்</b> தேர்வு செய்யவும் (பழைய பதிவுகள் இருக்கும்).')}<div class="en">Student stopped? Open them and choose the Left from month — old records stay.</div></li></ol>`)}
+  ${sec('3. மாத வசூல் பதிவு / Enter monthly fees', `<ol><li>${H('<b>📝 வசூல்</b> tab → மாதம், வருடம் தேர்வு → <b>தொடங்கு</b>.')}<div class="en">Collect tab → choose month &amp; year → Start.</div></li>
+    <li>${H('<b>முதல் மாதம்</b>: ஒவ்வொரு மாணவரின் <b>மாதக் கட்டணம்</b> type செய்யவும். அடுத்த மாதங்களில் அதே கட்டணம் <span class="ok"><b>பச்சை</b></span> நிறத்தில் தானாக வரும்.')}<div class="en">First month: type each student's fee. Later months fill it automatically (green). Type to change it.</div></li>
+    <li>${H('கட்டிய தொகையை <b>வசூல் / Paid</b>-ல் போடவும். முழுவதும் கட்டினால் <b>✓ முழு</b> அழுத்தவும்.')}<div class="en">Enter the amount received in Paid, or press ✓ Full for the full due.</div></li>
+    <li>${H('மீதி தொகை அடுத்த மாதத்திற்கு <b>நிலுவை</b>யாக தானாக செல்லும்.')}<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>
+    <div class="tip">${H('மேலே: வசூல் (Collected), கட்டணம் (Fees), நிலுவை (Pending), கட்டியவர் எண்ணிக்கை.')}</div>`)}
+  ${sec('4. அறிக்கை / Reports', `<ol><li>${H('<b>📊 அறிக்கை</b>: மாத வாரியாக மொத்த வசூல், வகுப்பு வாரியாக, மாணவர் வாரியாக.')}<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>
+    <li>${H('மாணவர் பெயரைத் தொட்டால் அவருடைய தனி அறிக்கை (மாதம், கட்டியது, தேதி, நிலுவை).')}<div class="en">Tap a student's name for their month-by-month report.</div></li>
+    <li>${H('🖨 Print மூலம் PDF ஆக சேமிக்கலாம்.')}<div class="en">Use Print to save as PDF.</div></li></ol>`)}
+  ${sec('5. WhatsApp ரசீது / Receipt', `<ol><li>${H('மாணவர் அறிக்கை → மாதம் தேர்வு → <b>📲 WhatsApp-ல் அனுப்பு</b>.')}<div class="en">Student report → pick month → Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>`)}
+  ${sec('6. வருகை / Attendance', `<ol><li>${H('<b>📅 வருகை</b> tab → தேதி தேர்வு → ஒவ்வொருவருக்கும் <b>P</b> (வந்தார்) / <b>A</b> (வரவில்லை).')}<div class="en">Attendance tab → pick date → tap P (present) or A (absent) for each student.</div></li>
+    <li>${H('பெரும்பாலோர் வந்திருந்தால் வராதவர்களுக்கு A போட்டு, <b>மீதி அனைவரும் வந்தனர்</b> அழுத்தவும்.')}<div class="en">Mark the absent ones, then press Mark rest present.</div></li>
+    <li>${H('வராதவருக்கு (A) மட்டும் <b>📲</b> வரும் — நீங்கள் அழுத்தினால் மட்டுமே “இன்று வரவில்லை” WhatsApp செல்லும். தானாக எதுவும் அனுப்பப்படாது.')}<div class="en">📲 appears only for absent students; a message goes only when you tap it. Nothing is sent automatically.</div></li>
+    <li>${H('வாரம் ஒருமுறை / மாற்று நாள் வகுப்பு: வகுப்பு சேர்க்கும்போது (அல்லது ✏️ Edit) <b>Class days</b> tick செய்யவும் (எ.கா. Sun மட்டும், அல்லது Mon, Wed, Fri). அந்த நாட்களில் மட்டும் வருகை பட்டியலில் வரும்.')}<div class="en">Weekly / alternate-day class: tick its Class days (e.g. only Sun, or Mon, Wed, Fri). It shows in attendance only on those days; other days never count as absent.</div></li>
+    <li>${H('மாத ரசீதிலும் வருகை எண்ணிக்கை வரும்.')}<div class="en">The monthly receipt also shows attendance.</div></li></ol>`)}
+  ${sec('7. நினைவூட்டல் &amp; குறிப்புகள் / Reminders &amp; notes', `<ol><li>${H('கட்டாத மாணவருக்கு <b>📲 நினைவூட்டு</b> — நிலுவை தொகையுடன் பெற்றோருக்கு WhatsApp.')}<div class="en">Unpaid student? Press Send fee reminder — the parent gets the pending amount on WhatsApp.</div></li>
+    <li>${H('<b>⏳ நிலுவை உள்ளவர் மட்டும்</b> அழுத்தினால் கட்டாதவர் பட்டியல் மட்டும் வரும்.')}<div class="en">Pending only shows just the students who still owe.</div></li>
+    <li>${H('மாணவர் அறிக்கையில் <b>📝 குறிப்புகள்</b> — மதிப்பெண், நடத்தை எழுதி அனுப்பலாம்.')}<div class="en">Student report → Notes: write marks / progress and send to the parent.</div></li></ol>`)}
+  ${sec('8. சிக்கல் / Problems', `<ol><li>${H('“Internet இல்லை” என்றால் — இணைந்தவுடன் தானாக சேமிக்கப்படும்.')}<div class="en">“Offline” — it saves automatically when internet is back.</div></li>
+    <li>${H('தவறான மாதம் தொடங்கிவிட்டால்: அந்த மாதம் → கீழே <b>இந்த மாதப் பதிவை நீக்கு</b>.')}<div class="en">Started a wrong month? Open it → Delete this month (bottom).</div></li>
     <li>சந்தேகம்? <a href="/feedback">Feedback</a> / <a href="/contact">Contact</a>.</li></ol>`)}
   </div>`;
 }
@@ -697,8 +748,8 @@ document.addEventListener('change', e => {
   if (t.dataset.act === 'import' && t.files[0]) {
     t.files[0].text().then(txt => {
       try { const d = JSON.parse(txt); if (!d.settings || !Array.isArray(d.months) || !Array.isArray(d.settings.students)) throw 0;
-        S = d; save(); render(); alert('Backup மீட்டெடுக்கப்பட்டது ✓ Restored'); }
-      catch (err) { alert('தவறான Backup கோப்பு / Invalid backup file'); }
+        S = d; save(); render(); say('Backup மீட்டெடுக்கப்பட்டது ✓ Restored'); }
+      catch (err) { say('தவறான Backup கோப்பு / Invalid backup file'); }
     });
   }
 });
@@ -709,7 +760,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act, id = b.dataset.id, st = S.settings;
   if (a === 'prevm' || a === 'nextm') { curYm = addYm(curYm, a === 'prevm' ? -1 : 1); render(); }
   else if (a === 'startm') startMonth(curYm);
-  else if (a === 'delm' && confirm(`${mLabel(curYm)} — இந்த மாதப் பதிவை நீக்கவா? Delete this month's entries?`)) { S.months.splice(monthIdx(curYm), 1); save(); render(); }
+  else if (a === 'delm' && ask(`${mLabel(curYm)} — இந்த மாதப் பதிவை நீக்கவா? Delete this month's entries?`)) { S.months.splice(monthIdx(curYm), 1); save(); render(); }
   else if (a === 'full') {
     const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k];
     if (r.need && !isSet((m.fee || {})[id])) { const f = document.querySelector(`[data-f="fee"][data-id="${id}"]`); f.focus(); f.placeholder = 'முதலில் கட்டணம் / fee first'; return; }
@@ -733,7 +784,7 @@ document.addEventListener('click', e => {
   else if (a === 'addnote') { const s = stuById(person), ta = document.getElementById('note-t'), txt = ta.value.trim(); if (!txt) { ta.focus(); return; }
     const n = {d: today(), t: txt}; (s.notes = s.notes || []).push(n); save(); if (b.dataset.send) sendWa(phoneOf(s), noteText(S, s, n)); render(); }
   else if (a === 'notewa') { const s = stuById(person); sendWa(phoneOf(s), noteText(S, s, s.notes[num(b.dataset.x)])); }
-  else if (a === 'delnote' && confirm('இந்த குறிப்பை நீக்கவா? Delete this note?')) { const s = stuById(person); s.notes.splice(num(b.dataset.x), 1); save(); render(); }
+  else if (a === 'delnote' && ask('இந்த குறிப்பை நீக்கவா? Delete this note?')) { const s = stuById(person); s.notes.splice(num(b.dataset.x), 1); save(); render(); }
   else if (a === 'addcls') {
     const n = ncName(), msg = document.getElementById('nc-msg');
     if (!n) { document.getElementById('nc-other').focus(); msg.textContent = 'Type the class name'; return; }
@@ -754,7 +805,7 @@ document.addEventListener('click', e => {
   }
   else if (a === 'delcls') {
     const n = st.students.filter(s => s.cls === id).length, c = st.classes.find(c => c.id === id);
-    if (!confirm(`Delete class "${c && c.name || ''}"?` + (n ? `\n\n${n} student(s) in this class will become "No class". Their fee records stay — change their class later in the Students list.` : ''))) return;
+    if (!ask(`Delete class "${c && c.name || ''}"?` + (n ? `\n\n${n} student(s) in this class will become "No class". Their fee records stay — change their class later in the Students list.` : ''))) return;
     st.classes = st.classes.filter(c => c.id !== id); st.students.forEach(s => { if (s.cls === id) s.cls = ''; });
     if (cls === id) cls = ''; if (editCls === id) editCls = ''; save(); render();
   }
@@ -769,7 +820,7 @@ document.addEventListener('click', e => {
   }
   else if (a === 'delstu') {
     const s = stuById(id);
-    if (s && confirm(`${s.name} — மாணவரையும் அவருடைய எல்லா வசூல் பதிவுகளையும் நீக்கவா? Delete this student and all their entries?\n(நின்றுவிட்டால் "நின்ற மாதம்" போதும் / If they only stopped, set "Left from" instead.)`)) {
+    if (s && ask(`${s.name} — மாணவரையும் அவருடைய எல்லா வசூல் பதிவுகளையும் நீக்கவா? Delete this student and all their entries?\n(நின்றுவிட்டால் "நின்ற மாதம்" போதும் / If they only stopped, set "Left from" instead.)`)) {
       st.students = st.students.filter(x => x.id !== id);
       S.months.forEach(m => ['fee', 'paid', 'on'].forEach(f => { if (m[f]) delete m[f][id]; }));
       Object.keys(S.att || {}).forEach(d => { delete S.att[d][id]; if (!Object.keys(S.att[d]).length) delete S.att[d]; });
@@ -781,7 +832,7 @@ document.addEventListener('click', e => {
   else if (a === 'gomonth') { curYm = b.dataset.ym; view = 'entry'; render(); window.scrollTo(0, 0); }
   else if (a === 'print') window.print();
   else if (a === 'wa' || a === 'share') {
-    const s = stuById(person), text = receipt(S, s, slipYm);
+    const s = stuById(person), text = tr(receipt(S, s, slipYm));
     if (a === 'wa') window.open(waLink(phoneOf(s), text), '_blank'); else navigator.share({text}).catch(() => {});
   }
   else if (a === 'export') {

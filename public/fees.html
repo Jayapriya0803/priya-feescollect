@@ -23,6 +23,8 @@ header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;paddin
 header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{font-size:12px;opacity:.9;white-space:nowrap}
 .hright{display:flex;align-items:center;gap:10px;flex:none}
+.langsel{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:3px 6px;font:inherit;font-size:13px;cursor:pointer;opacity:.9;max-width:96px}
+.langsel option{color:#1d1f2b;background:#fff}
 .outbtn{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;opacity:.9}
 nav{display:flex;gap:6px;max-width:1000px;margin:8px auto 0}
 nav button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer}
@@ -122,6 +124,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 <body>
 <header>
   <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
+    <select id="lang" class="langsel" title="Language / மொழி" aria-label="Language"><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option></select>
     <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
   <nav>
     <button data-view="students"><span class="ic">👥</span>மாணவர்<small>Students</small></button>
@@ -159,6 +162,95 @@ const today = () => {
   const d = /* @__PURE__ */ new Date();
   return "".concat(d.getFullYear(), "-").concat(String(d.getMonth() + 1).padStart(2, "0"), "-").concat(String(d.getDate()).padStart(2, "0"));
 };
+const LANG_KEY = "feesLang", LANG_DATA = "feesLangData";
+let lang = "ta", dict = null, dictRe = null;
+try {
+  lang = localStorage.getItem(LANG_KEY) || "ta";
+} catch (e) {
+}
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function setDict(d) {
+  dict = d;
+  const keys = Object.keys(d.runs).sort((a, b) => b.length - a.length).map(escRe);
+  dictRe = keys.length ? new RegExp("(^|[^\\u0B80-\\u0BFF])(" + keys.join("|") + ")(?![\\u0B80-\\u0BFF])", "g") : null;
+}
+const tr = (s) => !dictRe || lang === "ta" ? s : String(s).replace(dictRe, (m, pre, k) => pre + dict.runs[k]);
+const H = (s) => dict && lang !== "ta" && dict.help[s] || s;
+const ask = (m) => confirm(tr(m)), say = (m) => alert(tr(m));
+const TAMIL = /[\u0B80-\u0BFF]/;
+function trNode(n) {
+  if (!dictRe) return;
+  if (n.nodeType === 3) {
+    if (TAMIL.test(n.nodeValue)) {
+      const v = tr(n.nodeValue);
+      if (v !== n.nodeValue) n.nodeValue = v;
+    }
+    return;
+  }
+  if (n.nodeType !== 1) return;
+  if (n.id === "lang") return;
+  ["placeholder", "title"].forEach((a) => {
+    const v = n.getAttribute(a);
+    if (v && TAMIL.test(v)) {
+      const t = tr(v);
+      if (t !== v) n.setAttribute(a, t);
+    }
+  });
+  for (let c = n.firstChild; c; c = c.nextSibling) trNode(c);
+}
+function trAll() {
+  if (!dictRe) return;
+  trNode(document.body);
+  document.title = tr(document.title);
+}
+if (lang !== "ta") {
+  try {
+    const c = JSON.parse(localStorage.getItem(LANG_DATA) || "null");
+    if (c && c.lang === lang && c.d && c.d.runs) setDict(c.d);
+  } catch (e) {
+  }
+  document.documentElement.lang = lang;
+  if (window.MutationObserver) new MutationObserver((ms) => ms.forEach((m) => {
+    if (m.type === "childList") m.addedNodes.forEach(trNode);
+    else trNode(m.target);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] });
+}
+const loadLang = (code) => fetch("/lang/" + code + ".json", { cache: "no-cache" }).then((r) => {
+  if (!r.ok) throw 0;
+  return r.json();
+}).then((d) => {
+  try {
+    localStorage.setItem(LANG_DATA, JSON.stringify({ lang: code, d }));
+  } catch (e) {
+  }
+  return d;
+});
+const langSel = document.getElementById("lang");
+langSel.value = lang;
+langSel.addEventListener("change", () => {
+  const code = langSel.value;
+  const go = () => {
+    try {
+      localStorage.setItem(LANG_KEY, code);
+    } catch (e) {
+    }
+    location.reload();
+  };
+  if (code === "ta") return go();
+  langSel.disabled = true;
+  loadLang(code).then(go).catch(() => {
+    langSel.disabled = false;
+    langSel.value = lang;
+    alert("Internet needed to change language. Please try again.");
+  });
+});
+if (lang !== "ta") loadLang(lang).then((d) => {
+  const first = !dictRe;
+  setDict(d);
+  if (first) trAll();
+}).catch(() => {
+});
+trAll();
 const thisYm = () => today().slice(0, 7);
 const MONTHS = ["\u0B9C\u0BA9\u0BB5\u0BB0\u0BBF", "\u0BAA\u0BBF\u0BAA\u0BCD\u0BB0\u0BB5\u0BB0\u0BBF", "\u0BAE\u0BBE\u0BB0\u0BCD\u0B9A\u0BCD", "\u0B8F\u0BAA\u0BCD\u0BB0\u0BB2\u0BCD", "\u0BAE\u0BC7", "\u0B9C\u0BC2\u0BA9\u0BCD", "\u0B9C\u0BC2\u0BB2\u0BC8", "\u0B86\u0B95\u0BB8\u0BCD\u0B9F\u0BCD", "\u0B9A\u0BC6\u0BAA\u0BCD\u0B9F\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD", "\u0B85\u0B95\u0BCD\u0B9F\u0BCB\u0BAA\u0BB0\u0BCD", "\u0BA8\u0BB5\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD", "\u0B9F\u0BBF\u0B9A\u0BAE\u0BCD\u0BAA\u0BB0\u0BCD"];
 const MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -251,12 +343,13 @@ const statusEl = document.getElementById("status");
 const setStatus = (t) => {
   statusEl.textContent = t;
 };
-let saveTimer = null, saving = Promise.resolve();
+let saveTimer = null, saving = Promise.resolve(), unsaved = false;
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch (e) {
   }
+  unsaved = true;
   setStatus("\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BA4\u0BC1\u2026 Saving");
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -269,14 +362,15 @@ async function pushNow() {
     if (r.status === 401) return location.href = "/login";
     if (r.status === 402) return location.href = "/pay";
     setStatus(r.ok ? "\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Saved" : "\u26A0 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95 \u0BAE\u0BC1\u0B9F\u0BBF\u0BAF\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Not saved \u2014 retrying");
-    if (!r.ok) save();
+    if (r.ok) unsaved = false;
+    else save();
   } catch (e) {
     setStatus("\u26A0 Internet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / Offline \u2014 will save later");
     setTimeout(save, 5e3);
   }
 }
 window.addEventListener("beforeunload", (e) => {
-  if (statusEl.textContent.includes("\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BA4\u0BC1")) e.preventDefault();
+  if (unsaved) e.preventDefault();
 });
 const app = document.getElementById("app");
 const monthIdx = (ym) => S.months.findIndex((m) => m.ym === ym);
@@ -486,7 +580,7 @@ function attMonth(S2, id, ym) {
   });
   return { p, a };
 }
-const sendWa = (phone, text) => window.open(waLink(phone, text), "_blank");
+const sendWa = (phone, text) => window.open(waLink(phone, tr(text)), "_blank");
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const wday = (d) => (/* @__PURE__ */ new Date(d + "T12:00:00")).getDay();
@@ -646,7 +740,7 @@ function renderStudents() {
 }
 function renderHelp() {
   const sec = (t, b, open) => "<details".concat(open ? " open" : "", "><summary>").concat(t, '</summary><div class="hb">').concat(b, "</div></details>");
-  app.innerHTML = '<div class="help"><div class="card"><h2>\u0B89\u0BA4\u0BB5\u0BBF <small>/ How to use</small></h2><p class="mute" style="margin:0">\u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAA\u0B95\u0BC1\u0BA4\u0BBF\u0BAF\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 \u0BAA\u0B9F\u0BBF\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD \xB7 Tap a section to read.</p></div>\n  '.concat(sec("1. \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add classes", '<ol><li><b>\u{1F465} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD</b> tab \u2192 <b>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1</b>-\u0BB2\u0BCD Tuition, Sports \u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 Arts / Culturals \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1 <b>+ \u0B9A\u0BC7\u0BB0\u0BCD</b>.<div class="en">Students tab \u2192 choose Tuition (standard + subject), Sports (Silambam, Karate, Cricket, Badminton\u2026) or Arts / Culturals (Bharatanatyam, Western Dance, Carnatic Vocal, Keyboard, Drawing, Abacus\u2026) \u2192 Add class. Not in the list? Choose Other and type it.</div></li>\n    <li>\u0BAA\u0BC6\u0BAF\u0BB0\u0BC8 \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1 \u0B85\u0BA4\u0BC7 box-\u0BB2\u0BCD type \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD. <div class="en">To rename, just edit the box.</div></li></ol>', true), "\n  ").concat(sec("\u{1F3EB} \u0BB5\u0BC7\u0BB1\u0BC1 \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF\u0BAF\u0BBF\u0BB2\u0BCD \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class at another school", '<ol><li>\u0BAA\u0BC1\u0BA4\u0BBF\u0BAF \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD\u0BAA\u0BCB\u0BA4\u0BC1 <b>\u{1F3EB} Class at another school</b> tick \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1, \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF \u0BAA\u0BC6\u0BAF\u0BB0\u0BCD, \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF phone \u0B8E\u0BA3\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">When adding the class, tick \u201CClass at another school\u201D and enter the school name and phone.</div></li>\n    <li>\u0B85\u0BA8\u0BCD\u0BA4 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1 phone \u0BA4\u0BC7\u0BB5\u0BC8\u0BAF\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 \u2014 \u0B8E\u0BB2\u0BCD\u0BB2\u0BBE WhatsApp-\u0BAE\u0BCD \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF \u0B8E\u0BA3\u0BCD\u0BA3\u0BC1\u0B95\u0BCD\u0B95\u0BC1, \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC1\u0B9F\u0BA9\u0BCD \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD.<div class="en">No student phone needed \u2014 every message goes to the school\'s number with the student\'s name.</div></li>\n    <li>\u0BB5\u0BB0\u0BC1\u0B95\u0BC8, \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BC8 \u0BAE\u0BC1\u0BB4\u0BC1 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD \u0B92\u0BB0\u0BC7 message-\u0B86\u0B95 \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD.<div class="en">You can send the whole class\'s attendance or pending list to the school in one message.</div></li></ol>'), "\n  ").concat(sec("2. \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add students", '<ol><li>\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1, Phone (WhatsApp), \u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 <b>+ \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD</b>.<div class="en">Name, class, phone, joined month \u2192 Add student.</div></li>\n    <li>App-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD\u0BAA\u0BC7 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B87\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD <b>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD, \u0B85\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 <b>\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b> \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD (\u0BAA\u0BB4\u0BC8\u0BAF \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BCD \u0B87\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD).<div class="en">Student stopped? Open them and choose the Left from month \u2014 old records stay.</div></li></ol>'), "\n  ").concat(sec("3. \u0BAE\u0BBE\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 / Enter monthly fees", '<ol><li><b>\u{1F4DD} \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD</b> tab \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0BB5\u0BB0\u0BC1\u0B9F\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BC1</b>.<div class="en">Collect tab \u2192 choose month &amp; year \u2192 Start.</div></li>\n    <li><b>\u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b>: \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BBF\u0BA9\u0BCD <b>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD</b> type \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD. \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0B99\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0B85\u0BA4\u0BC7 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD <span class="ok"><b>\u0BAA\u0B9A\u0BCD\u0B9A\u0BC8</b></span> \u0BA8\u0BBF\u0BB1\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">First month: type each student\'s fee. Later months fill it automatically (green). Type to change it.</div></li>\n    <li>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC8 <b>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD. \u0BAE\u0BC1\u0BB4\u0BC1\u0BB5\u0BA4\u0BC1\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD <b>\u2713 \u0BAE\u0BC1\u0BB4\u0BC1</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Enter the amount received in Paid, or press \u2713 Full for the full due.</div></li>\n    <li>\u0BAE\u0BC0\u0BA4\u0BBF \u0BA4\u0BCA\u0B95\u0BC8 \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB1\u0BCD\u0B95\u0BC1 <b>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>\u0BAF\u0BBE\u0B95 \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD.<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>\n    <div class="tip">\u0BAE\u0BC7\u0BB2\u0BC7: \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD (Collected), \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD (Fees), \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (Pending), \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB5\u0BB0\u0BCD \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8.</div>'), "\n  ").concat(sec("4. \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 / Reports", '<ol><li><b>\u{1F4CA} \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8</b>: \u0BAE\u0BBE\u0BA4 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95, \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95.<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0BA4\u0BA9\u0BBF \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 (\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1, \u0BA4\u0BC7\u0BA4\u0BBF, \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8).<div class="en">Tap a student\'s name for their month-by-month report.</div></li>\n    <li>\u{1F5A8} Print \u0BAE\u0BC2\u0BB2\u0BAE\u0BCD PDF \u0B86\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BBE\u0BAE\u0BCD.<div class="en">Use Print to save as PDF.</div></li></ol>'), "\n  ").concat(sec("5. WhatsApp \u0BB0\u0B9A\u0BC0\u0BA4\u0BC1 / Receipt", "<ol><li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u{1F4F2} WhatsApp-\u0BB2\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1</b>.<div class=\"en\">Student report \u2192 pick month \u2192 Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>"), "\n  ").concat(sec("6. \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 / Attendance", '<ol><li><b>\u{1F4C5} \u0BB5\u0BB0\u0BC1\u0B95\u0BC8</b> tab \u2192 \u0BA4\u0BC7\u0BA4\u0BBF \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD <b>P</b> (\u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD) / <b>A</b> (\u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8).<div class="en">Attendance tab \u2192 pick date \u2192 tap P (present) or A (absent) for each student.</div></li>\n    <li>\u0BAA\u0BC6\u0BB0\u0BC1\u0BAE\u0BCD\u0BAA\u0BBE\u0BB2\u0BCB\u0BB0\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1 A \u0BAA\u0BCB\u0B9F\u0BCD\u0B9F\u0BC1, <b>\u0BAE\u0BC0\u0BA4\u0BBF \u0B85\u0BA9\u0BC8\u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BA9\u0BB0\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD.<div class="en">Mark the absent ones, then press Mark rest present.</div></li>\n    <li>\u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 (A) \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD <b>\u{1F4F2}</b> \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u2014 \u0BA8\u0BC0\u0B99\u0BCD\u0B95\u0BB3\u0BCD \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BC7 \u201C\u0B87\u0BA9\u0BCD\u0BB1\u0BC1 \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8\u201D WhatsApp \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD. \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B8E\u0BA4\u0BC1\u0BB5\u0BC1\u0BAE\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BAA\u0BCD\u0BAA\u0B9F\u0BBE\u0BA4\u0BC1.<div class="en">\u{1F4F2} appears only for absent students; a message goes only when you tap it. Nothing is sent automatically.</div></li>\n    <li>\u0BB5\u0BBE\u0BB0\u0BAE\u0BCD \u0B92\u0BB0\u0BC1\u0BAE\u0BC1\u0BB1\u0BC8 / \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1\u0BC1 \u0BA8\u0BBE\u0BB3\u0BCD \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1: \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD\u0BAA\u0BCB\u0BA4\u0BC1 (\u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 \u270F\uFE0F Edit) <b>Class days</b> tick \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD (\u0B8E.\u0B95\u0BBE. Sun \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD, \u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 Mon, Wed, Fri). \u0B85\u0BA8\u0BCD\u0BA4 \u0BA8\u0BBE\u0B9F\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BBF\u0BB2\u0BCD \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">Weekly / alternate-day class: tick its Class days (e.g. only Sun, or Mon, Wed, Fri). It shows in attendance only on those days; other days never count as absent.</div></li>\n    <li>\u0BAE\u0BBE\u0BA4 \u0BB0\u0B9A\u0BC0\u0BA4\u0BBF\u0BB2\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">The monthly receipt also shows attendance.</div></li></ol>'), "\n  ").concat(sec("7. \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BB2\u0BCD &amp; \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD / Reminders &amp; notes", '<ol><li>\u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 <b>\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1</b> \u2014 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC1\u0B9F\u0BA9\u0BCD \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 WhatsApp.<div class="en">Unpaid student? Press Send fee reminder \u2014 the parent gets the pending amount on WhatsApp.</div></li>\n    <li><b>\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BB5\u0BB0\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.<div class="en">Pending only shows just the students who still owe.</div></li>\n    <li>\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8\u0BAF\u0BBF\u0BB2\u0BCD <b>\u{1F4DD} \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD</b> \u2014 \u0BAE\u0BA4\u0BBF\u0BAA\u0BCD\u0BAA\u0BC6\u0BA3\u0BCD, \u0BA8\u0B9F\u0BA4\u0BCD\u0BA4\u0BC8 \u0B8E\u0BB4\u0BC1\u0BA4\u0BBF \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD.<div class="en">Student report \u2192 Notes: write marks / progress and send to the parent.</div></li></ol>'), "\n  ").concat(sec("8. \u0B9A\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BCD / Problems", '<ol><li>\u201CInternet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8\u201D \u0B8E\u0BA9\u0BCD\u0BB1\u0BBE\u0BB2\u0BCD \u2014 \u0B87\u0BA3\u0BC8\u0BA8\u0BCD\u0BA4\u0BB5\u0BC1\u0B9F\u0BA9\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BC1\u0BAE\u0BCD.<div class="en">\u201COffline\u201D \u2014 it saves automatically when internet is back.</div></li>\n    <li>\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BBF\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD: \u0B85\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 \u0B95\u0BC0\u0BB4\u0BC7 <b>\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1</b>.<div class="en">Started a wrong month? Open it \u2192 Delete this month (bottom).</div></li>\n    <li>\u0B9A\u0BA8\u0BCD\u0BA4\u0BC7\u0B95\u0BAE\u0BCD? <a href="/feedback">Feedback</a> / <a href="/contact">Contact</a>.</li></ol>'), "\n  </div>");
+  app.innerHTML = '<div class="help"><div class="card"><h2>\u0B89\u0BA4\u0BB5\u0BBF <small>/ How to use</small></h2><p class="mute" style="margin:0">\u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAA\u0B95\u0BC1\u0BA4\u0BBF\u0BAF\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 \u0BAA\u0B9F\u0BBF\u0B95\u0BCD\u0B95\u0BB5\u0BC1\u0BAE\u0BCD \xB7 Tap a section to read.</p></div>\n  '.concat(sec("1. \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add classes", "<ol><li>".concat(H("<b>\u{1F465} \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD</b> tab \u2192 <b>\u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1</b>-\u0BB2\u0BCD Tuition, Sports \u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 Arts / Culturals \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1 <b>+ \u0B9A\u0BC7\u0BB0\u0BCD</b>."), '<div class="en">Students tab \u2192 choose Tuition (standard + subject), Sports (Silambam, Karate, Cricket, Badminton\u2026) or Arts / Culturals (Bharatanatyam, Western Dance, Carnatic Vocal, Keyboard, Drawing, Abacus\u2026) \u2192 Add class. Not in the list? Choose Other and type it.</div></li>\n    <li>').concat(H("\u0BAA\u0BC6\u0BAF\u0BB0\u0BC8 \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1 \u0B85\u0BA4\u0BC7 box-\u0BB2\u0BCD type \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD. "), '<div class="en">To rename, just edit the box.</div></li></ol>'), true), "\n  ").concat(sec("\u{1F3EB} \u0BB5\u0BC7\u0BB1\u0BC1 \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF\u0BAF\u0BBF\u0BB2\u0BCD \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 / Class at another school", "<ol><li>".concat(H("\u0BAA\u0BC1\u0BA4\u0BBF\u0BAF \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD\u0BAA\u0BCB\u0BA4\u0BC1 <b>\u{1F3EB} Class at another school</b> tick \u0B9A\u0BC6\u0BAF\u0BCD\u0BA4\u0BC1, \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF \u0BAA\u0BC6\u0BAF\u0BB0\u0BCD, \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF phone \u0B8E\u0BA3\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD."), '<div class="en">When adding the class, tick \u201CClass at another school\u201D and enter the school name and phone.</div></li>\n    <li>').concat(H("\u0B85\u0BA8\u0BCD\u0BA4 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1 phone \u0BA4\u0BC7\u0BB5\u0BC8\u0BAF\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 \u2014 \u0B8E\u0BB2\u0BCD\u0BB2\u0BBE WhatsApp-\u0BAE\u0BCD \u0BAA\u0BB3\u0BCD\u0BB3\u0BBF \u0B8E\u0BA3\u0BCD\u0BA3\u0BC1\u0B95\u0BCD\u0B95\u0BC1, \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC1\u0B9F\u0BA9\u0BCD \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD."), "<div class=\"en\">No student phone needed \u2014 every message goes to the school's number with the student's name.</div></li>\n    <li>").concat(H("\u0BB5\u0BB0\u0BC1\u0B95\u0BC8, \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BC8 \u0BAE\u0BC1\u0BB4\u0BC1 \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD \u0B92\u0BB0\u0BC7 message-\u0B86\u0B95 \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD."), '<div class="en">You can send the whole class\'s attendance or pending list to the school in one message.</div></li></ol>')), "\n  ").concat(sec("2. \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95 / Add students", "<ol><li>".concat(H("\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1, Phone (WhatsApp), \u0B9A\u0BC7\u0BB0\u0BCD\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 <b>+ \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B9A\u0BC7\u0BB0\u0BCD</b>."), '<div class="en">Name, class, phone, joined month \u2192 Add student.</div></li>\n    <li>').concat(H("App-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD\u0BAA\u0BC7 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B87\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD <b>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD."), '<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>\n    <li>').concat(H("\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD, \u0B85\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BC1 <b>\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b> \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD (\u0BAA\u0BB4\u0BC8\u0BAF \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BCD \u0B87\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD)."), '<div class="en">Student stopped? Open them and choose the Left from month \u2014 old records stay.</div></li></ol>')), "\n  ").concat(sec("3. \u0BAE\u0BBE\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1 / Enter monthly fees", "<ol><li>".concat(H("<b>\u{1F4DD} \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD</b> tab \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0BB5\u0BB0\u0BC1\u0B9F\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BC1</b>."), '<div class="en">Collect tab \u2192 choose month &amp; year \u2192 Start.</div></li>\n    <li>').concat(H('<b>\u0BAE\u0BC1\u0BA4\u0BB2\u0BCD \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD</b>: \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BBF\u0BA9\u0BCD <b>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD</b> type \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD. \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0B99\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0B85\u0BA4\u0BC7 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD <span class="ok"><b>\u0BAA\u0B9A\u0BCD\u0B9A\u0BC8</b></span> \u0BA8\u0BBF\u0BB1\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD.'), '<div class="en">First month: type each student\'s fee. Later months fill it automatically (green). Type to change it.</div></li>\n    <li>').concat(H("\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC8 <b>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid</b>-\u0BB2\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD. \u0BAE\u0BC1\u0BB4\u0BC1\u0BB5\u0BA4\u0BC1\u0BAE\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD <b>\u2713 \u0BAE\u0BC1\u0BB4\u0BC1</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD."), '<div class="en">Enter the amount received in Paid, or press \u2713 Full for the full due.</div></li>\n    <li>').concat(H("\u0BAE\u0BC0\u0BA4\u0BBF \u0BA4\u0BCA\u0B95\u0BC8 \u0B85\u0B9F\u0BC1\u0BA4\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BA4\u0BCD\u0BA4\u0BBF\u0BB1\u0BCD\u0B95\u0BC1 <b>\u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8</b>\u0BAF\u0BBE\u0B95 \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD."), '<div class="en">Anything unpaid carries to next month as pending.</div></li></ol>\n    <div class="tip">').concat(H("\u0BAE\u0BC7\u0BB2\u0BC7: \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD (Collected), \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD (Fees), \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (Pending), \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB5\u0BB0\u0BCD \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8."), "</div>")), "\n  ").concat(sec("4. \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 / Reports", "<ol><li>".concat(H("<b>\u{1F4CA} \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8</b>: \u0BAE\u0BBE\u0BA4 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95 \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD, \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95, \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BB5\u0BBE\u0BB0\u0BBF\u0BAF\u0BBE\u0B95."), '<div class="en">Report tab: month-wise total, class-wise and student-wise collection for the year.</div></li>\n    <li>').concat(H("\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0BC6\u0BAF\u0BB0\u0BC8\u0BA4\u0BCD \u0BA4\u0BCA\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0BA4\u0BA9\u0BBF \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 (\u0BAE\u0BBE\u0BA4\u0BAE\u0BCD, \u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1, \u0BA4\u0BC7\u0BA4\u0BBF, \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8)."), '<div class="en">Tap a student\'s name for their month-by-month report.</div></li>\n    <li>').concat(H("\u{1F5A8} Print \u0BAE\u0BC2\u0BB2\u0BAE\u0BCD PDF \u0B86\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BBE\u0BAE\u0BCD."), '<div class="en">Use Print to save as PDF.</div></li></ol>')), "\n  ").concat(sec("5. WhatsApp \u0BB0\u0B9A\u0BC0\u0BA4\u0BC1 / Receipt", "<ol><li>".concat(H("\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u2192 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 <b>\u{1F4F2} WhatsApp-\u0BB2\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1</b>."), "<div class=\"en\">Student report \u2192 pick month \u2192 Send on WhatsApp. The parent's number comes from the student's phone.</div></li></ol>")), "\n  ").concat(sec("6. \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 / Attendance", "<ol><li>".concat(H("<b>\u{1F4C5} \u0BB5\u0BB0\u0BC1\u0B95\u0BC8</b> tab \u2192 \u0BA4\u0BC7\u0BA4\u0BBF \u0BA4\u0BC7\u0BB0\u0BCD\u0BB5\u0BC1 \u2192 \u0B92\u0BB5\u0BCD\u0BB5\u0BCA\u0BB0\u0BC1\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD <b>P</b> (\u0BB5\u0BA8\u0BCD\u0BA4\u0BBE\u0BB0\u0BCD) / <b>A</b> (\u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8)."), '<div class="en">Attendance tab \u2192 pick date \u2192 tap P (present) or A (absent) for each student.</div></li>\n    <li>').concat(H("\u0BAA\u0BC6\u0BB0\u0BC1\u0BAE\u0BCD\u0BAA\u0BBE\u0BB2\u0BCB\u0BB0\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BBF\u0BB0\u0BC1\u0BA8\u0BCD\u0BA4\u0BBE\u0BB2\u0BCD \u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1 A \u0BAA\u0BCB\u0B9F\u0BCD\u0B9F\u0BC1, <b>\u0BAE\u0BC0\u0BA4\u0BBF \u0B85\u0BA9\u0BC8\u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u0BB5\u0BA8\u0BCD\u0BA4\u0BA9\u0BB0\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BB5\u0BC1\u0BAE\u0BCD."), '<div class="en">Mark the absent ones, then press Mark rest present.</div></li>\n    <li>').concat(H("\u0BB5\u0BB0\u0BBE\u0BA4\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 (A) \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD <b>\u{1F4F2}</b> \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD \u2014 \u0BA8\u0BC0\u0B99\u0BCD\u0B95\u0BB3\u0BCD \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BC7 \u201C\u0B87\u0BA9\u0BCD\u0BB1\u0BC1 \u0BB5\u0BB0\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8\u201D WhatsApp \u0B9A\u0BC6\u0BB2\u0BCD\u0BB2\u0BC1\u0BAE\u0BCD. \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B8E\u0BA4\u0BC1\u0BB5\u0BC1\u0BAE\u0BCD \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BAA\u0BCD\u0BAA\u0B9F\u0BBE\u0BA4\u0BC1."), '<div class="en">\u{1F4F2} appears only for absent students; a message goes only when you tap it. Nothing is sent automatically.</div></li>\n    <li>').concat(H("\u0BB5\u0BBE\u0BB0\u0BAE\u0BCD \u0B92\u0BB0\u0BC1\u0BAE\u0BC1\u0BB1\u0BC8 / \u0BAE\u0BBE\u0BB1\u0BCD\u0BB1\u0BC1 \u0BA8\u0BBE\u0BB3\u0BCD \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1: \u0BB5\u0B95\u0BC1\u0BAA\u0BCD\u0BAA\u0BC1 \u0B9A\u0BC7\u0BB0\u0BCD\u0B95\u0BCD\u0B95\u0BC1\u0BAE\u0BCD\u0BAA\u0BCB\u0BA4\u0BC1 (\u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 \u270F\uFE0F Edit) <b>Class days</b> tick \u0B9A\u0BC6\u0BAF\u0BCD\u0BAF\u0BB5\u0BC1\u0BAE\u0BCD (\u0B8E.\u0B95\u0BBE. Sun \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD, \u0B85\u0BB2\u0BCD\u0BB2\u0BA4\u0BC1 Mon, Wed, Fri). \u0B85\u0BA8\u0BCD\u0BA4 \u0BA8\u0BBE\u0B9F\u0BCD\u0B95\u0BB3\u0BBF\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BBF\u0BB2\u0BCD \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD."), '<div class="en">Weekly / alternate-day class: tick its Class days (e.g. only Sun, or Mon, Wed, Fri). It shows in attendance only on those days; other days never count as absent.</div></li>\n    <li>').concat(H("\u0BAE\u0BBE\u0BA4 \u0BB0\u0B9A\u0BC0\u0BA4\u0BBF\u0BB2\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0B95\u0BC8 \u0B8E\u0BA3\u0BCD\u0BA3\u0BBF\u0B95\u0BCD\u0B95\u0BC8 \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD."), '<div class="en">The monthly receipt also shows attendance.</div></li></ol>')), "\n  ").concat(sec("7. \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BB2\u0BCD &amp; \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD / Reminders &amp; notes", "<ol><li>".concat(H("\u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 <b>\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1</b> \u2014 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0BA4\u0BCA\u0B95\u0BC8\u0BAF\u0BC1\u0B9F\u0BA9\u0BCD \u0BAA\u0BC6\u0BB1\u0BCD\u0BB1\u0BCB\u0BB0\u0BC1\u0B95\u0BCD\u0B95\u0BC1 WhatsApp."), '<div class="en">Unpaid student? Press Send fee reminder \u2014 the parent gets the pending amount on WhatsApp.</div></li>\n    <li>').concat(H("<b>\u23F3 \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 \u0B89\u0BB3\u0BCD\u0BB3\u0BB5\u0BB0\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD</b> \u0B85\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BBF\u0BA9\u0BBE\u0BB2\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BBE\u0BA4\u0BB5\u0BB0\u0BCD \u0BAA\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BB2\u0BCD \u0BAE\u0B9F\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD \u0BB5\u0BB0\u0BC1\u0BAE\u0BCD."), '<div class="en">Pending only shows just the students who still owe.</div></li>\n    <li>').concat(H("\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0B85\u0BB1\u0BBF\u0B95\u0BCD\u0B95\u0BC8\u0BAF\u0BBF\u0BB2\u0BCD <b>\u{1F4DD} \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC1\u0B95\u0BB3\u0BCD</b> \u2014 \u0BAE\u0BA4\u0BBF\u0BAA\u0BCD\u0BAA\u0BC6\u0BA3\u0BCD, \u0BA8\u0B9F\u0BA4\u0BCD\u0BA4\u0BC8 \u0B8E\u0BB4\u0BC1\u0BA4\u0BBF \u0B85\u0BA9\u0BC1\u0BAA\u0BCD\u0BAA\u0BB2\u0BBE\u0BAE\u0BCD."), '<div class="en">Student report \u2192 Notes: write marks / progress and send to the parent.</div></li></ol>')), "\n  ").concat(sec("8. \u0B9A\u0BBF\u0B95\u0BCD\u0B95\u0BB2\u0BCD / Problems", "<ol><li>".concat(H("\u201CInternet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8\u201D \u0B8E\u0BA9\u0BCD\u0BB1\u0BBE\u0BB2\u0BCD \u2014 \u0B87\u0BA3\u0BC8\u0BA8\u0BCD\u0BA4\u0BB5\u0BC1\u0B9F\u0BA9\u0BCD \u0BA4\u0BBE\u0BA9\u0BBE\u0B95 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BC1\u0BAE\u0BCD."), '<div class="en">\u201COffline\u201D \u2014 it saves automatically when internet is back.</div></li>\n    <li>').concat(H("\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u0BA4\u0BCA\u0B9F\u0B99\u0BCD\u0B95\u0BBF\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD: \u0B85\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD \u2192 \u0B95\u0BC0\u0BB4\u0BC7 <b>\u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BC1</b>."), '<div class="en">Started a wrong month? Open it \u2192 Delete this month (bottom).</div></li>\n    <li>\u0B9A\u0BA8\u0BCD\u0BA4\u0BC7\u0B95\u0BAE\u0BCD? <a href="/feedback">Feedback</a> / <a href="/contact">Contact</a>.</li></ol>')), "\n  </div>");
 }
 function render() {
   document.getElementById("title").textContent = S.settings.inst + " \u2014 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fees";
@@ -793,9 +887,9 @@ document.addEventListener("change", (e) => {
         S = d;
         save();
         render();
-        alert("Backup \u0BAE\u0BC0\u0B9F\u0BCD\u0B9F\u0BC6\u0B9F\u0BC1\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Restored");
+        say("Backup \u0BAE\u0BC0\u0B9F\u0BCD\u0B9F\u0BC6\u0B9F\u0BC1\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Restored");
       } catch (err) {
-        alert("\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 Backup \u0B95\u0BCB\u0BAA\u0BCD\u0BAA\u0BC1 / Invalid backup file");
+        say("\u0BA4\u0BB5\u0BB1\u0BBE\u0BA9 Backup \u0B95\u0BCB\u0BAA\u0BCD\u0BAA\u0BC1 / Invalid backup file");
       }
     });
   }
@@ -814,7 +908,7 @@ document.addEventListener("click", (e) => {
     curYm = addYm(curYm, a === "prevm" ? -1 : 1);
     render();
   } else if (a === "startm") startMonth(curYm);
-  else if (a === "delm" && confirm("".concat(mLabel(curYm), " \u2014 \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this month's entries?"))) {
+  else if (a === "delm" && ask("".concat(mLabel(curYm), " \u2014 \u0B87\u0BA8\u0BCD\u0BA4 \u0BAE\u0BBE\u0BA4\u0BAA\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this month's entries?"))) {
     S.months.splice(monthIdx(curYm), 1);
     save();
     render();
@@ -891,7 +985,7 @@ document.addEventListener("click", (e) => {
   } else if (a === "notewa") {
     const s = stuById(person);
     sendWa(phoneOf(s), noteText(S, s, s.notes[num(b.dataset.x)]));
-  } else if (a === "delnote" && confirm("\u0B87\u0BA8\u0BCD\u0BA4 \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this note?")) {
+  } else if (a === "delnote" && ask("\u0B87\u0BA8\u0BCD\u0BA4 \u0B95\u0BC1\u0BB1\u0BBF\u0BAA\u0BCD\u0BAA\u0BC8 \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this note?")) {
     const s = stuById(person);
     s.notes.splice(num(b.dataset.x), 1);
     save();
@@ -952,7 +1046,7 @@ document.addEventListener("click", (e) => {
     render();
   } else if (a === "delcls") {
     const n = st.students.filter((s) => s.cls === id).length, c = st.classes.find((c2) => c2.id === id);
-    if (!confirm('Delete class "'.concat(c && c.name || "", '"?') + (n ? "\n\n".concat(n, ' student(s) in this class will become "No class". Their fee records stay \u2014 change their class later in the Students list.') : ""))) return;
+    if (!ask('Delete class "'.concat(c && c.name || "", '"?') + (n ? "\n\n".concat(n, ' student(s) in this class will become "No class". Their fee records stay \u2014 change their class later in the Students list.') : ""))) return;
     st.classes = st.classes.filter((c2) => c2.id !== id);
     st.students.forEach((s) => {
       if (s.cls === id) s.cls = "";
@@ -976,7 +1070,7 @@ document.addEventListener("click", (e) => {
     document.getElementById("ns-name").focus();
   } else if (a === "delstu") {
     const s = stuById(id);
-    if (s && confirm("".concat(s.name, ' \u2014 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0B8E\u0BB2\u0BCD\u0BB2\u0BBE \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this student and all their entries?\n(\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD "\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD" \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD / If they only stopped, set "Left from" instead.)'))) {
+    if (s && ask("".concat(s.name, ' \u2014 \u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0B85\u0BB5\u0BB0\u0BC1\u0B9F\u0BC8\u0BAF \u0B8E\u0BB2\u0BCD\u0BB2\u0BBE \u0BB5\u0B9A\u0BC2\u0BB2\u0BCD \u0BAA\u0BA4\u0BBF\u0BB5\u0BC1\u0B95\u0BB3\u0BC8\u0BAF\u0BC1\u0BAE\u0BCD \u0BA8\u0BC0\u0B95\u0BCD\u0B95\u0BB5\u0BBE? Delete this student and all their entries?\n(\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1\u0BC1\u0BB5\u0BBF\u0B9F\u0BCD\u0B9F\u0BBE\u0BB2\u0BCD "\u0BA8\u0BBF\u0BA9\u0BCD\u0BB1 \u0BAE\u0BBE\u0BA4\u0BAE\u0BCD" \u0BAA\u0BCB\u0BA4\u0BC1\u0BAE\u0BCD / If they only stopped, set "Left from" instead.)'))) {
       st.students = st.students.filter((x) => x.id !== id);
       S.months.forEach((m) => ["fee", "paid", "on"].forEach((f) => {
         if (m[f]) delete m[f][id];
@@ -1004,7 +1098,7 @@ document.addEventListener("click", (e) => {
     window.scrollTo(0, 0);
   } else if (a === "print") window.print();
   else if (a === "wa" || a === "share") {
-    const s = stuById(person), text = receipt(S, s, slipYm);
+    const s = stuById(person), text = tr(receipt(S, s, slipYm));
     if (a === "wa") window.open(waLink(phoneOf(s), text), "_blank");
     else navigator.share({ text }).catch(() => {
     });

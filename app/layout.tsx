@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SwRegister from "./sw-register";
+import Lang from "./lang";
 
 export const metadata: Metadata = {
   title: "கட்டண கணக்கு — Fees Details",
@@ -11,10 +12,14 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ta">
+    <html lang="ta" suppressHydrationWarning>
+      <head>
+        {/* Non-Tamil language chosen: hide the page until it is translated (app/lang.tsx), at most 2 s. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var l=localStorage.getItem('feesLang');if(l&&l!=='ta'){document.documentElement.classList.add('lt-hide');setTimeout(function(){document.documentElement.classList.remove('lt-hide')},2000)}}catch(e){}" }} />
+      </head>
       <body>
         <SwRegister />
-        <header className="top"><Link href="/">கட்டண கணக்கு · Fees Details</Link></header>
+        <header className="top"><Link href="/">கட்டண கணக்கு · Fees Details</Link><Lang /></header>
         <main className="wrap">{children}</main>
         <footer className="foot">
           <Link href="/feedback">Feedback</Link> · <Link href="/contact">Contact Us</Link> · <Link href="/terms">Terms</Link> ·{" "}

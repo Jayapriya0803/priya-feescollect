@@ -3,7 +3,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Tamil",sans-serif}
 a{color:var(--accent)}
-.top{background:var(--accent);padding:14px 16px}
+.top{background:var(--accent);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.langsel{background:transparent;color:var(--accent-ink);border:1px solid currentColor;border-radius:999px;padding:4px 8px;font:inherit;font-size:14px;cursor:pointer;flex:none}
+.langsel option{color:#1c2321;background:#fff}
+.lt-hide body{visibility:hidden}
+.langpick{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.langpick .card{width:100%;max-width:400px;margin:0;text-align:center}
+.langpick h2{margin:0 0 4px;font-size:20px}
+.langgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.langgrid .btn{font-size:18px;padding:14px 8px}
 .top a{color:var(--accent-ink);text-decoration:none;font-weight:700;font-size:18px}
 .wrap{max-width:440px;margin:0 auto;padding:24px 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
