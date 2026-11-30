@@ -438,12 +438,21 @@ function attCard(st) {
     ${ms.map(ym => { const x = attMonth(S, st.id, ym); return `<tr><td class="l">${mLabel(ym)}</td><td class="ok">${x.p}</td><td class="${x.a ? 'warn' : ''}">${x.a}</td><td>${Math.round(100 * x.p / (x.p + x.a))}%</td></tr>`; }).join('')}
     </tbody></table></div>${absent.length ? `<p class="hint" style="margin-top:8px">வராத நாட்கள் / Absent on: ${absent.map(dmy).join(', ')}</p>` : ''}</div>`;
 }
+// Teacher's own UPI: reminders link to /upi on this site (WhatsApp makes only https links tappable),
+// which opens the parent's UPI app with the amount filled in. Money goes straight to the teacher.
+const upiOk = () => /^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z][a-zA-Z0-9.\-]{1,63}$/.test(S.settings.upi || '');
+function payUrl(amount, note) {
+  if (!upiOk() || !(amount > 0)) return '';
+  const q = {pa: S.settings.upi, pn: (S.settings.upiName || S.settings.inst || '').trim(), am: String(amount), tn: note.slice(0, 60)};
+  return location.origin + '/upi?' + Object.keys(q).map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+}
 function remindText(S, st) {
   const all = calc(S); let r = null, ym = '';
   for (let k = S.months.length - 1; k >= 0; k--) if (all[k][st.id]) { r = all[k][st.id]; ym = S.months[k].ym; break; }
-  const due = r ? r.close : num(st.old);
+  const due = Math.max(0, r ? r.close : num(st.old)), pay = payUrl(due, st.name + ' fees' + (ym ? ' ' + ym : ''));
   return [`*${S.settings.inst}*`, `கட்டண நினைவூட்டல் / Fee reminder${ym ? ' — ' + mLabel(ym) : ''}`, '', `மாணவர் / Student: *${st.name}* (${className(S, st.cls)})`,
-    `நிலுவை தொகை / Pending amount: *${rs(Math.max(0, due))}*`, '', 'தயவுசெய்து விரைவில் செலுத்தவும். / Kindly pay at the earliest.', 'நன்றி / Thank you 🙏'].join('\n');
+    `நிலுவை தொகை / Pending amount: *${rs(due)}*`, '', ...(pay ? ['💳 இங்கே தொட்டு UPI-ல் செலுத்தவும் / Tap to pay by UPI:', pay, ''] : []),
+    'தயவுசெய்து விரைவில் செலுத்தவும். / Kindly pay at the earliest.', 'நன்றி / Thank you 🙏'].join('\n');
 }
 function attText(S, st, d, p) {
   return [`*${S.settings.inst}*`, className(S, st.cls), `வருகை / Attendance — ${dmy(d)}`, '', p
@@ -607,7 +616,11 @@ function renderStudents() {
   const cnt = id => st.students.filter(s => s.cls === id).length;
   const clsSel = (attr, v) => `<select ${attr}>${C.some(c => c.id === v) ? '' : '<option value="" selected>— No class</option>'}${C.map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
   let h = `<div class="card"><h2>நிறுவனம் <small>/ Institution</small></h2>
-    <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label></div>
+    <label>நிறுவனத்தின் பெயர் / Institution name <input data-s="inst" value="${esc(st.inst)}"></label>
+    <div class="row" style="margin-top:10px">
+      <label style="flex:1 1 200px">💳 உங்கள் UPI ID / Your UPI ID <input data-s="upi" value="${esc(st.upi || '')}" placeholder="e.g. 9876543210@okaxis" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label style="flex:1 1 200px">UPI பெயர் / Name on UPI <input data-s="upiName" value="${esc(st.upiName || '')}" placeholder="${esc(st.inst)}"></label></div>
+    <p class="hint" id="upi-hint">${upiOk() ? '✅ ' : ''}UPI ID சேர்த்தால், கட்டண நினைவூட்டலில் <b>Pay now</b> link வரும் — பெற்றோர் தொட்டு GPay / PhonePe-ல் நேரடியாக செலுத்தலாம். / Add your UPI ID and every fee reminder gets a Pay now link — parents tap it and pay you directly in GPay / PhonePe.</p></div>
   <div class="card"><h2>வகுப்பு / பிரிவு <small>/ Classes &amp; batches (${C.length})</small></h2>
     ${C.length ? `<div class="clist">${C.map(c => editCls === c.id
       ? `<div class="crow"><input data-c="name" data-id="${c.id}" value="${esc(c.name)}" placeholder="Class name" style="flex:1 1 160px;min-width:0"><button class="btn sm" data-act="clsdone">✓ Done</button><button class="btn ghost sm" data-act="clscancel">✕ Cancel</button><button class="linkbtn" data-act="delcls" data-id="${c.id}">🗑 Delete</button>
@@ -682,6 +695,7 @@ function renderHelp() {
     <li>${H('வாரம் ஒருமுறை / மாற்று நாள் வகுப்பு: வகுப்பு சேர்க்கும்போது (அல்லது ✏️ Edit) <b>Class days</b> tick செய்யவும் (எ.கா. Sun மட்டும், அல்லது Mon, Wed, Fri). அந்த நாட்களில் மட்டும் வருகை பட்டியலில் வரும்.')}<div class="en">Weekly / alternate-day class: tick its Class days (e.g. only Sun, or Mon, Wed, Fri). It shows in attendance only on those days; other days never count as absent.</div></li>
     <li>${H('மாத ரசீதிலும் வருகை எண்ணிக்கை வரும்.')}<div class="en">The monthly receipt also shows attendance.</div></li></ol>`)}
   ${sec('7. நினைவூட்டல் &amp; குறிப்புகள் / Reminders &amp; notes', `<ol><li>${H('கட்டாத மாணவருக்கு <b>📲 நினைவூட்டு</b> — நிலுவை தொகையுடன் பெற்றோருக்கு WhatsApp.')}<div class="en">Unpaid student? Press Send fee reminder — the parent gets the pending amount on WhatsApp.</div></li>
+    <li>${H('மாணவர்கள் பக்கத்தில் <b>உங்கள் UPI ID</b> சேர்த்தால், நினைவூட்டலில் <b>Pay now</b> link வரும். பணம் நேரடியாக உங்கள் கணக்கிற்கு வரும்.')}<div class="en">Add your UPI ID on the Students page and reminders include a Pay now link. Money comes straight to your account.</div></li>
     <li>${H('<b>⏳ நிலுவை உள்ளவர் மட்டும்</b> அழுத்தினால் கட்டாதவர் பட்டியல் மட்டும் வரும்.')}<div class="en">Pending only shows just the students who still owe.</div></li>
     <li>${H('மாணவர் அறிக்கையில் <b>📝 குறிப்புகள்</b> — மதிப்பெண், நடத்தை எழுதி அனுப்பலாம்.')}<div class="en">Student report → Notes: write marks / progress and send to the parent.</div></li></ol>`)}
   ${sec('8. சிக்கல் / Problems', `<ol><li>${H('“Internet இல்லை” என்றால் — இணைந்தவுடன் தானாக சேமிக்கப்படும்.')}<div class="en">“Offline” — it saves automatically when internet is back.</div></li>
@@ -702,7 +716,7 @@ document.addEventListener('input', e => {
   const t = e.target, id = t.dataset.id, v = t.value;
   if (t.dataset.act === 'q') return filterList('.stu', v);
   if (t.dataset.act === 'q2') return filterList('details.ed', v);
-  if (t.dataset.s) { S.settings[t.dataset.s] = v; document.getElementById('title').textContent = v + ' — கட்டணம் / Fees'; save(); return; }
+  if (t.dataset.s) { const k = t.dataset.s; S.settings[k] = k === 'upi' ? v.trim() : v; if (k === 'upi') t.style.borderColor = !v.trim() || upiOk() ? '' : 'var(--warn)'; if (k === 'inst') document.getElementById('title').textContent = v + ' — கட்டணம் / Fees'; save(); return; }
   if (t.dataset.c) { const c = S.settings.classes.find(c => c.id === id); if (c) { c[t.dataset.c] = t.dataset.c === 'name' ? v : v.trim(); save(); } return; }
   if (t.dataset.st && t.tagName === 'INPUT') { const s = stuById(id); if (s) { s[t.dataset.st] = t.dataset.st === 'name' ? v : v.trim(); save(); } return; }
   const f = t.dataset.f; if (!f) return;

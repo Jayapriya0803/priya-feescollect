@@ -4,6 +4,6 @@ export const SITE = {
   owner: "Prabu Jayapriya",
   email: "jp.naga85@gmail.com",
   location: "Thanjavur, Tamil Nadu, India",
-  url: "https://priya-feescollect.vercel.app",
+  url: "https://feescollect.kulukanaku.com",
   updated: "15 November 2026",
 };

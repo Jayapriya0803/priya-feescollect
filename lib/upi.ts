@@ -8,11 +8,18 @@ const UPI_NAME = process.env.UPI_NAME?.trim() || "Jayapriya Prabu";
 export const cleanUtr = (s: string) => s.replace(/\s+/g, "");
 export const isUtr = (s: string) => /^\d{12}$/.test(s);
 
-/** upi://pay link with the amount filled in. The same string is encoded in the QR. */
-export function upiLink(note: string, scheme = "upi://pay") {
-  const q = new URLSearchParams({ pa: UPI_ID, pn: UPI_NAME, am: (PRICE_PAISE / 100).toFixed(2), cu: "INR", tn: note });
+/** A UPI ID looks like name@bank (letters, digits, . - _ before the @). */
+export const isUpiId = (s: string) => /^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z][a-zA-Z0-9.\-]{1,63}$/.test(s);
+
+/** upi://pay link to any payee, amount in rupees. The same string is encoded in the QR. */
+export function payLink(p: { pa: string; pn: string; am?: number; tn: string }, scheme = "upi://pay") {
+  const q = new URLSearchParams({ pa: p.pa, pn: p.pn, ...(p.am ? { am: p.am.toFixed(2) } : {}), cu: "INR", tn: p.tn });
   return `${scheme}?${q.toString().replace(/\+/g, "%20").replace(/%40/g, "@")}`;
 }
+
+/** upi://pay link for this app's own yearly subscription. */
+export const upiLink = (note: string, scheme = "upi://pay") =>
+  payLink({ pa: UPI_ID, pn: UPI_NAME, am: PRICE_PAISE / 100, tn: note }, scheme);
 
 /** One-tap buttons that open a specific app with the UPI ID and amount filled in. */
 export const appLinks = (note: string) => [
