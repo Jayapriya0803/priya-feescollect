@@ -856,6 +856,13 @@ document.addEventListener('click', e => {
   view = 'students';   // first tab
   setStatus('');
   render();
+  // Tell the server which language this institution uses (for /admin), once a day or when it changes.
+  try {
+    const sent = lang + '|' + today();
+    if (localStorage.getItem('feesLangSent') !== sent)
+      fetch('/api/lang', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lang})})
+        .then(r => { if (r.ok) localStorage.setItem('feesLangSent', sent); }).catch(() => {});
+  } catch (e) {}
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 // Count phones using the Google Play app (see /api/app-ping and /admin), at most once an hour.

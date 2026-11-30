@@ -1128,6 +1128,15 @@ document.addEventListener("click", (e) => {
   view = "students";
   setStatus("");
   render();
+  try {
+    const sent = lang + "|" + today();
+    if (localStorage.getItem("feesLangSent") !== sent)
+      fetch("/api/lang", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) }).then((r2) => {
+        if (r2.ok) localStorage.setItem("feesLangSent", sent);
+      }).catch(() => {
+      });
+  } catch (e) {
+  }
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {
 });

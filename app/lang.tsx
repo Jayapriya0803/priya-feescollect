@@ -1,13 +1,11 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { LANGS } from "@/lib/langs";
 
 // Language for the website pages. The pages are written in Tamil + English; for another language every
 // Tamil phrase is swapped in the browser using /lang/<code>.json (built from src/lang.json by
 // scripts/build-fees.mjs). The choice is kept in localStorage "feesLang", shared with /fees.html.
 // The first time someone opens the site (no choice saved yet) a language picker is shown.
-export const LANGS: [string, string][] = [
-  ["ta", "தமிழ்"], ["hi", "हिन्दी"], ["ml", "മലയാളം"], ["mr", "मराठी"], ["te", "తెలుగు"], ["kn", "ಕನ್ನಡ"],
-];
 const KEY = "feesLang", DATA = "feesLangData";
 type Dict = { runs: Record<string, string> };
 

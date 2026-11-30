@@ -41,7 +41,7 @@ const helpKeys = [...src.matchAll(H_RE)].map((m) => m[1]);
 const rest = src.replace(H_RE, "").replace(/<select id="lang"[\s\S]*?<\/select>/, "");
 // The website pages (app/, lib/) are translated in the browser the same way (app/lang.tsx).
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-  e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) && e.name !== "lang.tsx" ? [join(dir, e.name)] : []);
+  e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) && e.name !== "lang.tsx" && e.name !== "langs.ts" ? [join(dir, e.name)] : []);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pages = ["app", "lib"].flatMap((d) => walk(join(root, d))).filter((f) => !f.includes(`${sep}admin${sep}`)).map((f) => readFileSync(f, "utf8"));
 const RUN_RE = /[஀-௿]+(?:[ .,?!]*[஀-௿]+)*/g;

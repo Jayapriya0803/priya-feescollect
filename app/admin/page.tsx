@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { randomInt } from "node:crypto";
-import { listPayments, listFeedback, listResetRequests, appStats, listGroups, TRIAL_DAYS } from "@/lib/db";
+import { listPayments, listFeedback, listResetRequests, appStats, listGroups, langStats, adminOverview, TRIAL_DAYS } from "@/lib/db";
+import { LANGS } from "@/lib/langs";
 
 export const metadata = { title: "Admin – Payments, Passwords & Feedback" };
 
@@ -8,22 +9,40 @@ export const metadata = { title: "Admin – Payments, Passwords & Feedback" };
 const tempPassword = () => String(randomInt(100000, 1000000));
 
 const d = (s: string) => new Date(s).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+const langName = (c?: string | null) => { const l = LANGS.find(([k]) => k === c); return l ? `${l[1]} ${l[2]}` : ""; };
+const rs = (paise: number) => "₹" + Math.round(paise / 100).toLocaleString("en-IN");
+function Tiles({ items }: { items: [string, string | number][] }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, textAlign: "center" }}>
+      {items.map(([t, n]) => (
+        <div key={t} className="card" style={{ margin: 0, padding: 12 }}><div style={{ fontSize: 28, fontWeight: 700 }}>{n}</div><div className="mute">{t}</div></div>
+      ))}
+    </div>
+  );
+}
 const label: Record<string, string> = { submitted: "⏳ Check bank", verified: "✅ Verified", rejected: "❌ Rejected", paid: "✅ Paid online (auto)" };
 
 // Protected by HTTP Basic auth in proxy.ts (ADMIN_PASSWORD).
 export default async function Admin({ searchParams }: { searchParams: Promise<{ pwok?: string; pwerr?: string }> }) {
   await connection();
   const { pwok, pwerr } = await searchParams;
-  const [rows, fb, resets, app, groups] = await Promise.all([listPayments(), listFeedback(), listResetRequests(), appStats(), listGroups()]);
+  const [rows, fb, resets, app, groups, langs, ov] = await Promise.all([listPayments(), listFeedback(), listResetRequests(), appStats(), listGroups(), langStats(), adminOverview()]);
   const pending = rows.filter((r) => r.status === "submitted").length;
   return (
-    <div className="card legal">
-      <h1>📱 Play app phones</h1>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(110px,1fr))", gap: 10, textAlign: "center" }}>
-        {([["Total phones", app.total], ["Opened today", app.day], ["Last 7 days", app.week], ["Logged in", app.logged_in]] as const).map(([t, n]) => (
-          <div key={t} className="card" style={{ margin: 0, padding: 12 }}><div style={{ fontSize: 28, fontWeight: 700 }}>{n}</div><div className="mute">{t}</div></div>
-        ))}
-      </div>
+    <div className="card legal" data-notr>
+      <h1>📊 Overview</h1>
+      <Tiles items={[["Institutions", ov.groups.total], ["New this week", ov.groups.new_week], ["Used today", ov.groups.used_day], ["Used last 7 days", ov.groups.used_week]]} />
+      <div style={{ height: 10 }} />
+      <Tiles items={[["✅ Paid", ov.groups.paid], ["🎁 On free trial", ov.groups.trial], ["⛔ Expired / not active", ov.groups.stopped]]} />
+      <div style={{ height: 10 }} />
+      <Tiles items={[["Payments received", ov.payments.ok], ["Total received", rs(ov.payments.ok_paise)], ["⏳ UPI to check", ov.payments.to_check], ["Amount to check", rs(ov.payments.to_check_paise)]]} />
+      <p className="mute">
+        &ldquo;Used&rdquo; = the institution saved something in the app (fees, attendance, students) in that time. &ldquo;Payments
+        received&rdquo; = paid online, or UPI payments you verified; UPI ones you have not checked yet are counted separately.
+      </p>
+
+      <h1 style={{ marginTop: 32 }}>📱 Play app phones</h1>
+      <Tiles items={[["Total phones", app.total], ["Opened today", app.day], ["Last 7 days", app.week], ["Logged in", app.logged_in]]} />
       <p className="mute">
         Each phone that opened the Google Play app is counted once (an anonymous id, no names or numbers). Updates
         straight away. Testers only count after they open the app once. A phone that uninstalls stays in the total.
@@ -39,6 +58,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           </table></div>
         </details>
       )}
+      <h1 id="langs" style={{ marginTop: 32 }}>🌐 Languages</h1>
+      <div className="scroll"><table style={{ width: "100%", fontSize: 15 }}>
+        <thead><tr><th style={{ textAlign: "left" }}>Language</th><th>Institutions</th><th>Play app phones</th></tr></thead>
+        <tbody>
+          {[...LANGS.map(([c]) => c), ""].map((c) => (
+            <tr key={c || "none"}><td>{c ? langName(c) : <span className="mute">Not reported yet</span>}</td>
+              <td style={{ textAlign: "center" }}>{langs.groups[c] ?? 0}</td><td style={{ textAlign: "center" }}>{langs.phones[c] ?? 0}</td></tr>
+          ))}
+        </tbody>
+      </table></div>
+      <p className="mute">
+        The language each institution last used in the app (top-bar dropdown). It is reported when the app is opened, so
+        &ldquo;Not reported yet&rdquo; means they have not opened the app since this was added.
+      </p>
       <h1 id="groups" style={{ marginTop: 32 }}>🏫 Institutions ({groups.length})</h1>
       <p className="mute">
         New institutions get {TRIAL_DAYS} days free. After someone pays you directly (UPI, cash), press <b>Activate 1 year</b>. The
@@ -53,7 +86,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             : (g.trial ? "🎁 Trial till " : "✅ Paid till ") + end.toLocaleDateString("en-IN") + (days <= 30 ? ` (${days} days left)` : "");
           return (
             <div key={g.id} className="card" style={{ margin: 0, padding: 14 }}>
-              <div><b>{g.name}</b> <span className="mute">({g.username}{g.phone ? `, ${g.phone}` : ""})</span></div>
+              <div><b>{g.name}</b> <span className="mute">({g.username}{g.phone ? `, ${g.phone}` : ""})</span>
+                {g.lang && <span className="mute"> · 🌐 {langName(g.lang)}</span>}</div>
               <div className={live ? "mute" : "err"}>{status} · joined {new Date(g.created_at).toLocaleDateString("en-IN")}</div>
               <form method="post" action="/api/admin" style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
                 <input type="hidden" name="id" value={g.id} />

@@ -55,6 +55,9 @@ export function ensureSchema() {
       opens INT NOT NULL DEFAULT 1,
       group_id INT REFERENCES groups(id) ON DELETE SET NULL
     )`;
+    // Language picked in the app (lib/langs.ts code), last reported by that institution / phone.
+    await sql`ALTER TABLE groups ADD COLUMN IF NOT EXISTS lang TEXT`;
+    await sql`ALTER TABLE app_devices ADD COLUMN IF NOT EXISTS lang TEXT`;
     await sql`CREATE TABLE IF NOT EXISTS reset_requests (
       id SERIAL PRIMARY KEY,
       username TEXT,
@@ -206,7 +209,7 @@ export async function appStats() {
 /** All groups for /admin, unpaid / ending soonest first. */
 export async function listGroups() {
   await ensureSchema();
-  return sql`SELECT id, username, name, phone, paid_until, trial, created_at FROM groups
+  return sql`SELECT id, username, name, phone, paid_until, trial, created_at, lang FROM groups
     ORDER BY (paid_until IS NULL OR paid_until < now()) DESC, paid_until ASC NULLS FIRST LIMIT 500`;
 }
 
@@ -221,4 +224,43 @@ export async function activateGroup(id: number, kind: "year" | "trial") {
   else
     await sql`UPDATE groups SET paid_until = GREATEST(COALESCE(paid_until, now()), now()) + make_interval(days => ${TRIAL_DAYS}),
       trial = (paid_until IS NULL OR paid_until < now() OR trial) WHERE id = ${id}`;
+}
+
+/** Language the app is used in (sent by /fees.html via /api/lang): for the institution and, in the Play app, the phone. */
+export async function setLanguage(groupId: number | null, deviceId: string | null, lang: string) {
+  await ensureSchema();
+  if (groupId) await sql`UPDATE groups SET lang = ${lang} WHERE id = ${groupId}`;
+  if (deviceId) await sql`UPDATE app_devices SET lang = ${lang} WHERE id = ${deviceId}`;
+}
+
+/** For /admin: how many institutions and Play app phones use each language (null = not reported yet). */
+export async function langStats() {
+  await ensureSchema();
+  const [groups, phones] = await Promise.all([
+    sql`SELECT lang, count(*)::int AS n FROM groups GROUP BY lang`,
+    sql`SELECT lang, count(*)::int AS n FROM app_devices GROUP BY lang`,
+  ]);
+  const map = (rows: Record<string, unknown>[]) => Object.fromEntries(rows.map((r) => [String(r.lang ?? ""), Number(r.n)]));
+  return { groups: map(groups), phones: map(phones) };
+}
+
+/** Overview numbers for the top of /admin. */
+export async function adminOverview() {
+  await ensureSchema();
+  const [[g], [p]] = await Promise.all([
+    sql`SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE paid_until > now() AND NOT trial)::int AS paid,
+        count(*) FILTER (WHERE paid_until > now() AND trial)::int AS trial,
+        count(*) FILTER (WHERE paid_until IS NULL OR paid_until <= now())::int AS stopped,
+        count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new_week,
+        (SELECT count(*)::int FROM group_data WHERE updated_at > now() - interval '1 day') AS used_day,
+        (SELECT count(*)::int FROM group_data WHERE updated_at > now() - interval '7 days') AS used_week
+      FROM groups`,
+    sql`SELECT count(*) FILTER (WHERE status IN ('paid', 'verified'))::int AS ok,
+        COALESCE(sum(amount) FILTER (WHERE status IN ('paid', 'verified')), 0)::int AS ok_paise,
+        count(*) FILTER (WHERE status = 'submitted')::int AS to_check,
+        COALESCE(sum(amount) FILTER (WHERE status = 'submitted'), 0)::int AS to_check_paise
+      FROM payments`,
+  ]);
+  return { groups: g as Record<string, number>, payments: p as Record<string, number> };
 }
