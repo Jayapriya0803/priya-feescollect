@@ -12,13 +12,13 @@
 <link rel="icon" href="/icon">
 <title>கட்டண கணக்கு — Fees Details</title>
 <style>
-:root{--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
-@media (prefers-color-scheme:dark){:root{--bg:#13141b;--card:#1c1d27;--ink:#e9e9f0;--mute:#9c9fb0;--line:#30323f;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066;--ok:#47cd89;--hl:#3a3216;--soft:#262744}}
+:root{--okbg:#e7f6ee;--warnbg:#fdecea;--part:#d97706;--shadow:0 1px 2px rgba(20,20,40,.05),0 2px 8px rgba(20,20,40,.04);--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
+@media (prefers-color-scheme:dark){:root{--okbg:#16301f;--warnbg:#3a1a18;--part:#f59e0b;--shadow:none;--bg:#13141b;--card:#1c1d27;--ink:#e9e9f0;--mute:#9c9fb0;--line:#30323f;--accent:#a5b4fc;--accent-ink:#1a1747;--warn:#f97066;--ok:#47cd89;--hl:#3a3216;--soft:#262744}}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
-header{background:var(--accent);color:var(--accent-ink);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
+header{background:linear-gradient(135deg,var(--accent),#6d28d9);color:var(--accent-ink);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
 .hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:0 auto}
 header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{font-size:12px;opacity:.9;white-space:nowrap}
@@ -32,10 +32,10 @@ nav button.on{background:var(--accent-ink);color:var(--accent)}
 nav .ic{margin-right:4px}
 nav small{opacity:.8;margin-left:3px}
 main{max-width:1000px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
-input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+input,select{max-width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 input::placeholder{color:var(--mute);opacity:.75}
 input.auto::placeholder{color:var(--ok);opacity:1;font-weight:600}
@@ -59,18 +59,24 @@ h2 small,h3 small{font-weight:400;color:var(--mute)}
 .monthbar select{width:100%}
 .totals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .totals div{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
-.totals b{display:block;font-size:17px}
+.totals b{display:block;font-size:18px}
+.totals .t-ok{background:var(--okbg)}.totals .t-ok b{color:var(--ok)}
+.totals .t-warn{background:var(--warnbg)}
 .totals span{font-size:12px;color:var(--mute)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
 .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.stu{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
-.stu.done{border-color:var(--ok)}
+.stu{border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card);box-shadow:var(--shadow)}
+.stu.part{border-left-color:var(--part)}
+.stu.done{border-color:var(--ok);border-left-color:var(--ok)}
+.stu.none{border-left-color:var(--line)}
 .stu .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .stu .ms{font-size:12px;color:var(--mute)}
 .stu .in{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
 .stu .in input{width:100%;text-align:right}
 .stu .flow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
+.stu .in.c{grid-template-columns:1fr auto auto}
+.stu .course{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
 .stu .old{margin-top:8px}
 .stu .old input{width:140px;text-align:right}
 details.ed{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
@@ -218,20 +224,25 @@ const outside = (S, id) => { const c = S.settings.classes.find(c => c.id === id)
 const phoneOf = st => { const c = outside(S, st.cls); return c ? c.atPhone : st.phone; };
 // Walks the months in order. Fee: typed in that month, else the student's fee from their previous month
 // (so only the student's first month needs the fee typed by hand). Balance carries to the next month.
+// Course / yearly fee students (st.plan === 'course'): the whole course fee (st.course) is charged once,
+// in their first month; after that the fee is 0 and only payments are entered, in any number of instalments.
+const isCourse = st => st.plan === 'course';
+const perPart = st => { const n = Math.max(1, num(st.parts) || 1); return Math.ceil(num(st.course) / n); };
 function calc(S) {
-  const last = {}, bal = {}, out = [];
+  const last = {}, bal = {}, cum = {}, out = [];
   S.months.forEach(m => {
     const rows = {};
     S.settings.students.forEach(st => {
       if (!activeIn(st, m.ym)) return;
       const first = !(st.id in bal);
       const prev = first ? num(st.old) : bal[st.id];
-      const typed = isSet((m.fee || {})[st.id]);
-      const fee = typed ? num(m.fee[st.id]) : (st.id in last ? last[st.id] : 0);
-      const need = !typed && !(st.id in last);   // first month: fee must be entered
+      const course = isCourse(st), typed = !course && isSet((m.fee || {})[st.id]);
+      const fee = course ? (first ? num(st.course) : 0) : typed ? num(m.fee[st.id]) : (st.id in last ? last[st.id] : 0);
+      const need = course ? first && !num(st.course) : !typed && !(st.id in last);   // first month: fee must be entered
       const paid = num((m.paid || {})[st.id]);
       const close = prev + fee - paid;
-      rows[st.id] = {fee, auto: !typed && !need, need, first, prev, paid, close, on: (m.on || {})[st.id] || ''};
+      cum[st.id] = (cum[st.id] || 0) + paid;
+      rows[st.id] = {fee, auto: !typed && !need, need, first, prev, paid, close, course, cum: cum[st.id], on: (m.on || {})[st.id] || ''};
       if (typed || st.id in last) last[st.id] = fee;
       bal[st.id] = close;
     });
@@ -281,24 +292,27 @@ function classChips() {
 // ---------- 📝 collect (month entry) ----------
 function totalsHTML(t) {
   return `<div class="totals" id="totals">
-    <div><b>${rs(t.paid)}</b><span>வசூல் / Collected</span></div>
+    <div class="t-ok"><b>${rs(t.paid)}</b><span>வசூல் / Collected</span></div>
     <div><b>${rs(t.fee)}</b><span>இந்த மாத கட்டணம் / Fees this month</span></div>
-    <div><b class="${t.pend ? 'warn' : ''}">${rs(t.pend)}</b><span>நிலுவை / Pending</span></div>
+    <div class="${t.pend ? 't-warn' : ''}"><b class="${t.pend ? 'warn' : ''}">${rs(t.pend)}</b><span>நிலுவை / Pending</span></div>
     <div><b>${t.nPaid} / ${t.n}</b><span>கட்டியவர் / Paid students</span></div></div>`;
 }
 function stuStatus(r) {
   if (r.close <= 0 && (r.fee || r.paid)) return `<span class="ok">✅ ${r.close < 0 ? 'முன்பணம் / Advance ' + rs(-r.close) : 'முழுதும் / Fully paid'}</span>`;
   return `<span class="${r.close > 0 ? 'warn' : 'mute'}">நிலுவை / Balance <b>${rs(r.close)}</b></span>`;
 }
+// Card stripe: green = fully paid, orange = part paid, red = nothing paid, grey = nothing due.
+const stuCls = r => r.close <= 0 ? (r.fee || r.paid ? 'done' : 'none') : r.paid > 0 ? 'part' : '';
 function stuCard(st, r) {
-  return `<div class="stu ${r.close <= 0 && (r.fee || r.paid) ? 'done' : ''}" data-sid="${st.id}" data-name="${esc(st.name.toLowerCase())}">
+  return `<div class="stu ${stuCls(r)}" data-sid="${st.id}" data-name="${esc(st.name.toLowerCase())}">
     <div class="top"><button class="pbtn" data-act="stu" data-id="${st.id}">${esc(st.name)}</button>
       <span class="ms">${esc(className(S, st.cls))}${r.prev ? ` · முன் நிலுவை / Prev ${rs(r.prev)}` : ''}</span></div>
     ${r.first ? `<div class="old"><label>முன் நிலுவை (app-க்கு முன்) / Old pending <input data-f="old" data-id="${st.id}" value="${esc(st.old || '')}" placeholder="0" inputmode="numeric"></label></div>` : ''}
-    <div class="in">
-      <label>மாதக் கட்டணம் / Fee <input data-f="fee" data-id="${st.id}" class="${r.auto ? 'auto' : ''}" value="${esc((S.months[monthIdx(curYm)].fee || {})[st.id] ?? '')}" placeholder="${r.auto ? fmt0(r.fee) : 'type ₹'}" inputmode="numeric"></label>
+    ${r.course ? `<div class="course">📘 மொத்த கட்டணம் / Course fee <b>${rs(num(st.course))}</b>${num(st.parts) > 1 ? ` · ${num(st.parts)} தவணை / instalments of ${rs(perPart(st))}` : ''}<br>கட்டியது / Paid so far <b class="ok" id="cum-${st.id}">${rs(r.cum)}</b>${num(st.course) ? '' : ' · <span class="warn">மாணவர் பக்கத்தில் மொத்த கட்டணம் போடவும் / set the course fee on the Students page</span>'}</div>` : ''}
+    <div class="in${r.course ? ' c' : ''}">
+      ${r.course ? '' : `<label>மாதக் கட்டணம் / Fee <input data-f="fee" data-id="${st.id}" class="${r.auto ? 'auto' : ''}" value="${esc((S.months[monthIdx(curYm)].fee || {})[st.id] ?? '')}" placeholder="${r.auto ? fmt0(r.fee) : 'type ₹'}" inputmode="numeric"></label>`}
       <label>வசூல் / Paid <input data-f="paid" data-id="${st.id}" value="${esc((S.months[monthIdx(curYm)].paid || {})[st.id] ?? '')}" placeholder="0" inputmode="numeric"></label>
-      <button class="btn ghost sm" data-act="full" data-id="${st.id}" title="Full amount">✓ முழு<br>Full</button>
+      ${r.course && num(st.parts) > 1 ? `<button class="btn ghost sm" data-act="part" data-id="${st.id}" title="One instalment">💳 தவணை<br>Instalment</button>` : ''}<button class="btn ghost sm" data-act="full" data-id="${st.id}" title="Full amount">✓ முழு<br>Full</button>
     </div>
     <div class="flow"><span id="on-${st.id}" class="mute">${r.on && r.paid ? '📅 ' + dmy(r.on) : ''}</span><span id="bal-${st.id}">${stuStatus(r)}</span></div>
     <div class="noprint" id="rm-${st.id}" style="text-align:right;${r.close > 0 ? '' : 'display:none'}"><button class="btn ghost sm" data-act="remind" data-id="${st.id}">📲 நினைவூட்டு / Send fee reminder</button></div>
@@ -347,8 +361,9 @@ function updateEntry() {
     b.innerHTML = stuStatus(r);
     document.getElementById('rm-' + id).style.display = r.close > 0 ? '' : 'none';
     document.getElementById('on-' + id).textContent = r.on && r.paid ? '📅 ' + dmy(r.on) : '';
-    const card = b.closest('.stu'); card.classList.toggle('done', r.close <= 0 && !!(r.fee || r.paid));
-    const f = card.querySelector('[data-f="fee"]'); f.placeholder = r.auto ? fmt0(r.fee) : 'type ₹'; f.classList.toggle('auto', r.auto);
+    const card = b.closest('.stu'); card.classList.remove('done', 'part', 'none'); if (stuCls(r)) card.classList.add(stuCls(r));
+    const f = card.querySelector('[data-f="fee"]'); if (f) { f.placeholder = r.auto ? fmt0(r.fee) : 'type ₹'; f.classList.toggle('auto', r.auto); }
+    const cu = document.getElementById('cum-' + id); if (cu) cu.textContent = rs(r.cum);
   });
   const t = sumRows(rows, id => visibleClass(st.students.find(s => s.id === id)));
   const T = document.getElementById('totals'); if (T) T.outerHTML = totalsHTML(t);
@@ -611,6 +626,8 @@ function ncName() {
   return batch ? `${n} (${batch})` : n;
 }
 
+const planSel = (attr, v) => `<select ${attr}><option value="" ${v !== 'course' ? 'selected' : ''}>மாதக் கட்டணம் / Monthly fee</option><option value="course" ${v === 'course' ? 'selected' : ''}>மொத்த கட்டணம் / Course or yearly fee</option></select>`;
+const partsSel = (attr, v) => `<select ${attr}>${[1, 2, 3, 4].map(n => `<option value="${n}" ${num(v || 1) === n ? 'selected' : ''}>${n === 1 ? 'ஒரே தவணை / Full at once' : n + ' தவணை / ' + n + ' instalments'}</option>`).join('')}</select>`;
 function renderStudents() {
   const st = S.settings, C = st.classes;
   const cnt = id => st.students.filter(s => s.cls === id).length;
@@ -637,6 +654,9 @@ function renderStudents() {
       <label id="ns-phw">Phone / WhatsApp <input id="ns-phone" inputmode="tel"></label><p class="hint" id="ns-phs" hidden style="flex:1 1 100%;margin:0">🏫 Messages go to the school's number — no student phone needed.</p>
       <label>சேர்ந்த மாதம் / Joined month <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects('data-ns', S.months.length ? curYm : thisYm())}</span></label>
       <label>முன் நிலுவை / Old pending (விருப்பம் / optional) <input id="ns-old" inputmode="numeric" placeholder="0"></label>
+      <label style="flex:1 1 100%">கட்டண முறை / Fee type ${planSel('id="ns-plan"', '')}</label>
+      <label id="ns-cw" hidden>மொத்த கட்டணம் / Total course fee <input id="ns-course" inputmode="numeric" placeholder="e.g. 12000"></label>
+      <label id="ns-pw" hidden>தவணை / Instalments ${partsSel('id="ns-parts"', 1)}</label>
     </div><p><button class="btn" data-act="addstu">+ மாணவர் சேர் / Add student</button> <span id="ns-msg" class="ok"></span></p></div>`;
     h += `<div class="card"><h2>மாணவர்கள் <small>/ Students (${st.students.length})</small></h2>${classChips()}
       ${st.students.length > 8 ? '<input class="search" data-act="q2" placeholder="🔍 தேடு / Search">' : ''}
@@ -646,6 +666,9 @@ function renderStudents() {
         <label>வகுப்பு / Class ${clsSel(`data-st="cls" data-id="${s.id}"`, s.cls)}</label>
         ${outside(S, s.cls) ? `<label>Phone / WhatsApp <span class="mute" style="padding:8px 0">🏫 school: ${esc(outside(S, s.cls).atPhone || '-')}</span></label>` : `<label>Phone / WhatsApp <input data-st="phone" data-id="${s.id}" value="${esc(s.phone || '')}" inputmode="tel"></label>`}
         <label>முன் நிலுவை / Old pending <input data-st="old" data-id="${s.id}" value="${esc(s.old || '')}" inputmode="numeric" placeholder="0"></label>
+        <label>கட்டண முறை / Fee type ${planSel(`data-st="plan" data-id="${s.id}"`, s.plan)}</label>
+        ${isCourse(s) ? `<label>மொத்த கட்டணம் / Total course fee <input data-st="course" data-id="${s.id}" value="${esc(s.course || '')}" inputmode="numeric" placeholder="e.g. 12000"></label>
+        <label>தவணை / Instalments ${partsSel(`data-st="parts" data-id="${s.id}"`, s.parts)}</label>` : ''}
         <label>சேர்ந்த மாதம் / Joined <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sj`, s.join || thisYm())}</span></label>
         <label>நின்ற மாதம் / Left from <span class="row" style="flex-wrap:nowrap;gap:6px">${ymSelects(`data-id="${s.id}" data-sl`, s.left || '', true)}</span></label>
         <label style="flex:1 1 100%">நின்ற காரணம் / குறிப்பு — Reason / details <input data-st="leftNote" data-id="${s.id}" value="${esc(s.leftNote || '')}" placeholder="எ.கா. வேறு ஊர் சென்றார் / moved to another town"></label>
@@ -679,6 +702,7 @@ function renderHelp() {
     <li>${H('வருகை, நிலுவை பட்டியலை முழு வகுப்புக்கும் ஒரே message-ஆக அனுப்பலாம்.')}<div class="en">You can send the whole class's attendance or pending list to the school in one message.</div></li></ol>`)}
   ${sec('2. மாணவர் சேர்க்க / Add students', `<ol><li>${H('பெயர், வகுப்பு, Phone (WhatsApp), சேர்ந்த மாதம் → <b>+ மாணவர் சேர்</b>.')}<div class="en">Name, class, phone, joined month → Add student.</div></li>
     <li>${H('App-க்கு முன்பே நிலுவை இருந்தால் <b>முன் நிலுவை</b>-ல் போடவும்.')}<div class="en">Fees already pending before you started? Enter it as Old pending.</div></li>
+    <li>${H('வருட / course கட்டணம் என்றால் <b>கட்டண முறை → மொத்த கட்டணம்</b> தேர்வு செய்து மொத்த தொகை, தவணை எண்ணிக்கை (1–4) போடவும். ஒவ்வொரு மாதமும் கட்டிய தொகையை மட்டும் வசூல்-ல் போடவும்.')}<div class="en">Yearly / course fee? Pick Fee type → Course or yearly fee, enter the total and number of instalments (1–4). Each month just enter what was paid in Collect.</div></li>
     <li>${H('மாணவர் நின்றுவிட்டால், அவர் பெயரைத் தொட்டு <b>நின்ற மாதம்</b> தேர்வு செய்யவும் (பழைய பதிவுகள் இருக்கும்).')}<div class="en">Student stopped? Open them and choose the Left from month — old records stay.</div></li></ol>`)}
   ${sec('3. மாத வசூல் பதிவு / Enter monthly fees', `<ol><li>${H('<b>📝 வசூல்</b> tab → மாதம், வருடம் தேர்வு → <b>தொடங்கு</b>.')}<div class="en">Collect tab → choose month &amp; year → Start.</div></li>
     <li>${H('<b>முதல் மாதம்</b>: ஒவ்வொரு மாணவரின் <b>மாதக் கட்டணம்</b> type செய்யவும். அடுத்த மாதங்களில் அதே கட்டணம் <span class="ok"><b>பச்சை</b></span> நிறத்தில் தானாக வரும்.')}<div class="en">First month: type each student's fee. Later months fill it automatically (green). Type to change it.</div></li>
@@ -751,6 +775,9 @@ document.addEventListener('change', e => {
   if (t.dataset.act === 'pickstu') { person = t.value; render(); return; }
   if (t.dataset.act === 'slipm') { slipYm = t.value; return; }
   if (t.dataset.st === 'cls') { const s = stuById(id); if (s) { s.cls = t.value; save(); } return; }
+  if (t.dataset.st === 'plan') { const s = stuById(id); if (s) { if (t.value === 'course') s.plan = 'course'; else delete s.plan; save(); render(); } return; }
+  if (t.dataset.st === 'parts') { const s = stuById(id); if (s) { s.parts = num(t.value) || 1; save(); } return; }
+  if (t.id === 'ns-plan') { const c = t.value === 'course'; document.getElementById('ns-cw').hidden = !c; document.getElementById('ns-pw').hidden = !c; return; }
   if (t.dataset.sj || t.dataset.sl) {
     const s = stuById(id); if (!s) return;
     const box = t.parentElement, sm = box.querySelector('select[data-' + (t.dataset.sj ? 'sj' : 'sl') + '="m"]'), sy = box.querySelector('select[data-' + (t.dataset.sj ? 'sj' : 'sl') + '="y"]');
@@ -775,6 +802,12 @@ document.addEventListener('click', e => {
   if (a === 'prevm' || a === 'nextm') { curYm = addYm(curYm, a === 'prevm' ? -1 : 1); render(); }
   else if (a === 'startm') startMonth(curYm);
   else if (a === 'delm' && ask(`${mLabel(curYm)} — இந்த மாதப் பதிவை நீக்கவா? Delete this month's entries?`)) { S.months.splice(monthIdx(curYm), 1); save(); render(); }
+  else if (a === 'part') {
+    const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k], s = stuById(id);
+    const amt = Math.min(perPart(s), Math.max(0, r.prev + r.fee));
+    const f = document.querySelector(`[data-f="paid"][data-id="${id}"]`);
+    if (f && amt > 0) { f.value = String(amt); f.dispatchEvent(new Event('input', {bubbles: true})); }
+  }
   else if (a === 'full') {
     const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k];
     if (r.need && !isSet((m.fee || {})[id])) { const f = document.querySelector(`[data-f="fee"][data-id="${id}"]`); f.focus(); f.placeholder = 'முதலில் கட்டணம் / fee first'; return; }
@@ -827,7 +860,9 @@ document.addEventListener('click', e => {
     const name = document.getElementById('ns-name').value.trim();
     if (!name) { document.getElementById('ns-name').focus(); return; }
     const c = document.getElementById('ns-cls').value, mo = document.querySelector('[data-ns="m"]').value, y = document.querySelector('[data-ns="y"]').value;
-    st.students.push({id: uid('s'), name, cls: c, phone: document.getElementById('ns-phone').value.trim(), join: `${y}-${String(num(mo)).padStart(2, '0')}`, left: '', old: document.getElementById('ns-old').value.trim()});
+    const plan = document.getElementById('ns-plan').value;
+    st.students.push({id: uid('s'), name, cls: c, phone: document.getElementById('ns-phone').value.trim(), join: `${y}-${String(num(mo)).padStart(2, '0')}`, left: '', old: document.getElementById('ns-old').value.trim(),
+      ...(plan === 'course' ? {plan, course: document.getElementById('ns-course').value.trim(), parts: num(document.getElementById('ns-parts').value) || 1} : {})});
     st.lastCls = c; save(); render();
     document.getElementById('ns-msg').textContent = `✓ ${name} சேர்க்கப்பட்டது / added`;
     document.getElementById('ns-name').focus();

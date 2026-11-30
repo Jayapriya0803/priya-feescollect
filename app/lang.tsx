@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { LANGS } from "@/lib/langs";
 
 // Language for the website pages. The pages are written in Tamil + English; for another language every
@@ -54,7 +55,9 @@ const save = (code: string) => { set(KEY, code); listeners.forEach((f) => f()); 
 
 export default function Lang() {
   const stored = useSyncExternalStore(subscribe, () => get(KEY) ?? "", () => "ta");
-  const lang = stored || "ta", pick = stored === "";
+  // Parents opening a teacher's pay link (/upi) are not app users: never block that page with the picker.
+  const path = usePathname();
+  const lang = stored || "ta", pick = stored === "" && path !== "/upi";
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
