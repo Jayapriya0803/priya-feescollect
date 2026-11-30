@@ -77,6 +77,10 @@ h2 small,h3 small{font-weight:400;color:var(--mute)}
 .stu .flow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
 .stu .in.c{grid-template-columns:1fr auto auto}
 .stu .course{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
+.stu .sv{text-align:right;margin-top:6px;min-height:0}
+.stu .sv:empty{display:none}
+.stu .sv .btn{background:var(--ok);color:#fff}
+.stu .sv .saved{display:inline-block;background:var(--okbg);color:var(--ok);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
 .stu .old{margin-top:8px}
 .stu .old input{width:140px;text-align:right}
 details.ed{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
@@ -286,7 +290,7 @@ async function pushNow() {
     if (r.status === 401) return location.href = '/login';
     if (r.status === 402) return location.href = '/pay';
     setStatus(r.ok ? 'சேமிக்கப்பட்டது ✓ Saved' : '⚠ சேமிக்க முடியவில்லை / Not saved — retrying');
-    if (r.ok) unsaved = false; else save();
+    if (r.ok) { unsaved = false; paySaved(); } else save();
   } catch (e) { setStatus('⚠ Internet இல்லை / Offline — will save later'); setTimeout(save, 5000); }
 }
 window.addEventListener('beforeunload', e => { if (unsaved) e.preventDefault(); });
@@ -326,9 +330,32 @@ function stuCard(st, r) {
       <label>வசூல் / Paid <input data-f="paid" data-id="${st.id}" value="${esc((S.months[monthIdx(curYm)].paid || {})[st.id] ?? '')}" placeholder="0" inputmode="numeric"></label>
       ${r.course && num(st.parts) > 1 ? `<button class="btn ghost sm" data-act="part" data-id="${st.id}" title="One instalment">💳 தவணை<br>Instalment</button>` : ''}<button class="btn ghost sm" data-act="full" data-id="${st.id}" title="Full amount">✓ முழு<br>Full</button>
     </div>
+    <div class="sv" id="sv-${st.id}"></div>
     <div class="flow"><span id="on-${st.id}" class="mute">${r.on && r.paid ? '📅 ' + dmy(r.on) : ''}</span><span id="bal-${st.id}">${stuStatus(r)}</span></div>
     <div class="noprint" id="rm-${st.id}" style="text-align:right;${r.close > 0 ? '' : 'display:none'}"><button class="btn ghost sm" data-act="remind" data-id="${st.id}">📲 நினைவூட்டு / Send fee reminder</button></div>
   </div>`;
+}
+// "Paid" confirmation under each card: a Save button while the amount is not yet on the server,
+// then "✅ ₹3,000 saved" once it is (auto-save does the same if Save is not tapped).
+const payDirty = new Set();
+function payEdited(id) {
+  payDirty.add(id);
+  const e = document.getElementById('sv-' + id);
+  if (e) e.innerHTML = `<button class="btn sm" data-act="savepay" data-id="${id}">💾 சேமி / Save</button>`;
+}
+function paySaved() {
+  const m = S.months[monthIdx(curYm)];
+  payDirty.forEach(id => {
+    const e = document.getElementById('sv-' + id); if (!e) return;
+    const v = num(((m && m.paid) || {})[id]);
+    e.innerHTML = `<span class="saved">✅ ${v ? rs(v) + ' ' : ''}சேமிக்கப்பட்டது / Saved</span>`;
+  });
+  payDirty.clear();
+}
+function saveNow(id) {
+  const e = document.getElementById('sv-' + id); if (e) e.innerHTML = '<span class="mute">சேமிக்கிறது… / Saving…</span>';
+  const f = document.querySelector(`[data-f="paid"][data-id="${id}"]`); if (f) f.blur();
+  clearTimeout(saveTimer); saving = saving.then(pushNow);
 }
 function renderEntry() {
   const st = S.settings, k = monthIdx(curYm);
@@ -767,8 +794,14 @@ document.addEventListener('input', e => {
   else if (f === 'paid') {
     m.paid = m.paid || {}; m.on = m.on || {};
     if (v.trim()) { m.paid[id] = v.trim(); if (!m.on[id]) m.on[id] = today(); } else { delete m.paid[id]; delete m.on[id]; }
+    payEdited(id);
   }
   save(); updateEntry();
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key === 'Enter' && t.dataset && t.dataset.f === 'paid') { e.preventDefault(); saveNow(t.dataset.id); }
 });
 
 document.addEventListener('change', e => {
@@ -819,6 +852,7 @@ document.addEventListener('click', e => {
   if (a === 'prevm' || a === 'nextm') { curYm = addYm(curYm, a === 'prevm' ? -1 : 1); render(); }
   else if (a === 'startm') startMonth(curYm);
   else if (a === 'delm' && ask(`${mLabel(curYm)} — இந்த மாதப் பதிவை நீக்கவா? Delete this month's entries?`)) { S.months.splice(monthIdx(curYm), 1); save(); render(); }
+  else if (a === 'savepay') saveNow(id);
   else if (a === 'part') {
     const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k], s = stuById(id);
     const amt = Math.min(perPart(s), Math.max(0, r.prev + r.fee));

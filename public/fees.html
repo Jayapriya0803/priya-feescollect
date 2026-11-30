@@ -77,6 +77,10 @@ h2 small,h3 small{font-weight:400;color:var(--mute)}
 .stu .flow{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px}
 .stu .in.c{grid-template-columns:1fr auto auto}
 .stu .course{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
+.stu .sv{text-align:right;margin-top:6px;min-height:0}
+.stu .sv:empty{display:none}
+.stu .sv .btn{background:var(--ok);color:#fff}
+.stu .sv .saved{display:inline-block;background:var(--okbg);color:var(--ok);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
 .stu .old{margin-top:8px}
 .stu .old input{width:140px;text-align:right}
 details.ed{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
@@ -402,8 +406,10 @@ async function pushNow() {
     if (r.status === 401) return location.href = "/login";
     if (r.status === 402) return location.href = "/pay";
     setStatus(r.ok ? "\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 \u2713 Saved" : "\u26A0 \u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95 \u0BAE\u0BC1\u0B9F\u0BBF\u0BAF\u0BB5\u0BBF\u0BB2\u0BCD\u0BB2\u0BC8 / Not saved \u2014 retrying");
-    if (r.ok) unsaved = false;
-    else save();
+    if (r.ok) {
+      unsaved = false;
+      paySaved();
+    } else save();
   } catch (e) {
     setStatus("\u26A0 Internet \u0B87\u0BB2\u0BCD\u0BB2\u0BC8 / Offline \u2014 will save later");
     setTimeout(save, 5e3);
@@ -430,7 +436,31 @@ function stuStatus(r) {
 const stuCls = (r) => r.close <= 0 ? r.fee || r.paid ? "done" : "none" : r.paid > 0 ? "part" : "";
 function stuCard(st, r) {
   var _a, _b;
-  return '<div class="stu '.concat(stuCls(r), '" data-sid="').concat(st.id, '" data-name="').concat(esc(st.name.toLowerCase()), '">\n    <div class="top"><button class="pbtn" data-act="stu" data-id="').concat(st.id, '">').concat(esc(st.name), '</button>\n      <span class="ms">').concat(esc(className(S, st.cls))).concat(r.prev ? " \xB7 \u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Prev ".concat(rs(r.prev)) : "", "</span></div>\n    ").concat(r.first ? '<div class="old"><label>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (app-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD) / Old pending <input data-f="old" data-id="'.concat(st.id, '" value="').concat(esc(st.old || ""), '" placeholder="0" inputmode="numeric"></label></div>') : "", "\n    ").concat(r.course ? '<div class="course">\u{1F4D8} \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Course fee <b>'.concat(rs(num(st.course)), "</b>").concat(num(st.parts) > 1 ? " \xB7 ".concat(num(st.parts), " \u0BA4\u0BB5\u0BA3\u0BC8 / instalments of ").concat(rs(perPart(st))) : "", '<br>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1 / Paid so far <b class="ok" id="cum-').concat(st.id, '">').concat(rs(r.cum), "</b>").concat(num(st.course) ? "" : ' \xB7 <span class="warn">\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0B95\u0BCD\u0B95\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD / set the course fee on the Students page</span>', "</div>") : "", '\n    <div class="in').concat(r.course ? " c" : "", '">\n      ').concat(r.course ? "" : '<label>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fee <input data-f="fee" data-id="'.concat(st.id, '" class="').concat(r.auto ? "auto" : "", '" value="').concat(esc((_a = (S.months[monthIdx(curYm)].fee || {})[st.id]) != null ? _a : ""), '" placeholder="').concat(r.auto ? fmt0(r.fee) : "type \u20B9", '" inputmode="numeric"></label>'), '\n      <label>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid <input data-f="paid" data-id="').concat(st.id, '" value="').concat(esc((_b = (S.months[monthIdx(curYm)].paid || {})[st.id]) != null ? _b : ""), '" placeholder="0" inputmode="numeric"></label>\n      ').concat(r.course && num(st.parts) > 1 ? '<button class="btn ghost sm" data-act="part" data-id="'.concat(st.id, '" title="One instalment">\u{1F4B3} \u0BA4\u0BB5\u0BA3\u0BC8<br>Instalment</button>') : "", '<button class="btn ghost sm" data-act="full" data-id="').concat(st.id, '" title="Full amount">\u2713 \u0BAE\u0BC1\u0BB4\u0BC1<br>Full</button>\n    </div>\n    <div class="flow"><span id="on-').concat(st.id, '" class="mute">').concat(r.on && r.paid ? "\u{1F4C5} " + dmy(r.on) : "", '</span><span id="bal-').concat(st.id, '">').concat(stuStatus(r), '</span></div>\n    <div class="noprint" id="rm-').concat(st.id, '" style="text-align:right;').concat(r.close > 0 ? "" : "display:none", '"><button class="btn ghost sm" data-act="remind" data-id="').concat(st.id, '">\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1 / Send fee reminder</button></div>\n  </div>');
+  return '<div class="stu '.concat(stuCls(r), '" data-sid="').concat(st.id, '" data-name="').concat(esc(st.name.toLowerCase()), '">\n    <div class="top"><button class="pbtn" data-act="stu" data-id="').concat(st.id, '">').concat(esc(st.name), '</button>\n      <span class="ms">').concat(esc(className(S, st.cls))).concat(r.prev ? " \xB7 \u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 / Prev ".concat(rs(r.prev)) : "", "</span></div>\n    ").concat(r.first ? '<div class="old"><label>\u0BAE\u0BC1\u0BA9\u0BCD \u0BA8\u0BBF\u0BB2\u0BC1\u0BB5\u0BC8 (app-\u0B95\u0BCD\u0B95\u0BC1 \u0BAE\u0BC1\u0BA9\u0BCD) / Old pending <input data-f="old" data-id="'.concat(st.id, '" value="').concat(esc(st.old || ""), '" placeholder="0" inputmode="numeric"></label></div>') : "", "\n    ").concat(r.course ? '<div class="course">\u{1F4D8} \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Course fee <b>'.concat(rs(num(st.course)), "</b>").concat(num(st.parts) > 1 ? " \xB7 ".concat(num(st.parts), " \u0BA4\u0BB5\u0BA3\u0BC8 / instalments of ").concat(rs(perPart(st))) : "", '<br>\u0B95\u0B9F\u0BCD\u0B9F\u0BBF\u0BAF\u0BA4\u0BC1 / Paid so far <b class="ok" id="cum-').concat(st.id, '">').concat(rs(r.cum), "</b>").concat(num(st.course) ? "" : ' \xB7 <span class="warn">\u0BAE\u0BBE\u0BA3\u0BB5\u0BB0\u0BCD \u0BAA\u0B95\u0BCD\u0B95\u0BA4\u0BCD\u0BA4\u0BBF\u0BB2\u0BCD \u0BAE\u0BCA\u0BA4\u0BCD\u0BA4 \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD \u0BAA\u0BCB\u0B9F\u0BB5\u0BC1\u0BAE\u0BCD / set the course fee on the Students page</span>', "</div>") : "", '\n    <div class="in').concat(r.course ? " c" : "", '">\n      ').concat(r.course ? "" : '<label>\u0BAE\u0BBE\u0BA4\u0B95\u0BCD \u0B95\u0B9F\u0BCD\u0B9F\u0BA3\u0BAE\u0BCD / Fee <input data-f="fee" data-id="'.concat(st.id, '" class="').concat(r.auto ? "auto" : "", '" value="').concat(esc((_a = (S.months[monthIdx(curYm)].fee || {})[st.id]) != null ? _a : ""), '" placeholder="').concat(r.auto ? fmt0(r.fee) : "type \u20B9", '" inputmode="numeric"></label>'), '\n      <label>\u0BB5\u0B9A\u0BC2\u0BB2\u0BCD / Paid <input data-f="paid" data-id="').concat(st.id, '" value="').concat(esc((_b = (S.months[monthIdx(curYm)].paid || {})[st.id]) != null ? _b : ""), '" placeholder="0" inputmode="numeric"></label>\n      ').concat(r.course && num(st.parts) > 1 ? '<button class="btn ghost sm" data-act="part" data-id="'.concat(st.id, '" title="One instalment">\u{1F4B3} \u0BA4\u0BB5\u0BA3\u0BC8<br>Instalment</button>') : "", '<button class="btn ghost sm" data-act="full" data-id="').concat(st.id, '" title="Full amount">\u2713 \u0BAE\u0BC1\u0BB4\u0BC1<br>Full</button>\n    </div>\n    <div class="sv" id="sv-').concat(st.id, '"></div>\n    <div class="flow"><span id="on-').concat(st.id, '" class="mute">').concat(r.on && r.paid ? "\u{1F4C5} " + dmy(r.on) : "", '</span><span id="bal-').concat(st.id, '">').concat(stuStatus(r), '</span></div>\n    <div class="noprint" id="rm-').concat(st.id, '" style="text-align:right;').concat(r.close > 0 ? "" : "display:none", '"><button class="btn ghost sm" data-act="remind" data-id="').concat(st.id, '">\u{1F4F2} \u0BA8\u0BBF\u0BA9\u0BC8\u0BB5\u0BC2\u0B9F\u0BCD\u0B9F\u0BC1 / Send fee reminder</button></div>\n  </div>');
+}
+const payDirty = /* @__PURE__ */ new Set();
+function payEdited(id) {
+  payDirty.add(id);
+  const e = document.getElementById("sv-" + id);
+  if (e) e.innerHTML = '<button class="btn sm" data-act="savepay" data-id="'.concat(id, '">\u{1F4BE} \u0B9A\u0BC7\u0BAE\u0BBF / Save</button>');
+}
+function paySaved() {
+  const m = S.months[monthIdx(curYm)];
+  payDirty.forEach((id) => {
+    const e = document.getElementById("sv-" + id);
+    if (!e) return;
+    const v = num((m && m.paid || {})[id]);
+    e.innerHTML = '<span class="saved">\u2705 '.concat(v ? rs(v) + " " : "", "\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BAA\u0BCD\u0BAA\u0B9F\u0BCD\u0B9F\u0BA4\u0BC1 / Saved</span>");
+  });
+  payDirty.clear();
+}
+function saveNow(id) {
+  const e = document.getElementById("sv-" + id);
+  if (e) e.innerHTML = '<span class="mute">\u0B9A\u0BC7\u0BAE\u0BBF\u0B95\u0BCD\u0B95\u0BBF\u0BB1\u0BA4\u0BC1\u2026 / Saving\u2026</span>';
+  const f = document.querySelector('[data-f="paid"][data-id="'.concat(id, '"]'));
+  if (f) f.blur();
+  clearTimeout(saveTimer);
+  saving = saving.then(pushNow);
 }
 function renderEntry() {
   const st = S.settings, k = monthIdx(curYm);
@@ -866,9 +896,17 @@ document.addEventListener("input", (e) => {
       delete m.paid[id];
       delete m.on[id];
     }
+    payEdited(id);
   }
   save();
   updateEntry();
+});
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (e.key === "Enter" && t.dataset && t.dataset.f === "paid") {
+    e.preventDefault();
+    saveNow(t.dataset.id);
+  }
 });
 document.addEventListener("change", (e) => {
   const t = e.target, id = t.dataset.id;
@@ -1001,7 +1039,8 @@ document.addEventListener("click", (e) => {
     S.months.splice(monthIdx(curYm), 1);
     save();
     render();
-  } else if (a === "part") {
+  } else if (a === "savepay") saveNow(id);
+  else if (a === "part") {
     const k = monthIdx(curYm), r = calc(S)[k][id], m = S.months[k], s = stuById(id);
     const amt = Math.min(perPart(s), Math.max(0, r.prev + r.fee));
     const f = document.querySelector('[data-f="paid"][data-id="'.concat(id, '"]'));
