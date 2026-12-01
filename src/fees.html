@@ -688,7 +688,7 @@ function renderStudents() {
         <button class="btn ghost sm" data-act="editcls" data-id="${c.id}">✏️ Edit</button><button class="btn danger sm" data-act="delcls" data-id="${c.id}" title="Delete">🗑</button></div>`).join('')}</div>
 ` : ''}
     ${C.length ? `<details class="newcls"><summary>+ புதிய வகுப்பு / New class</summary>${newClassForm()}</details>` : newClassForm()}</div>`;
-  let h = '';
+  let h = C.length ? clsH : '';
   if (C.length) {
     h += `<div class="card" id="addcard"><h2>➕ மாணவர் சேர் <small>/ Add student</small></h2><div class="row">
       <label>பெயர் / Name <input id="ns-name"></label>
@@ -717,7 +717,6 @@ function renderStudents() {
         </div><p class="hint" style="margin-top:8px">நின்ற மாதம் முதல் அந்த மாணவர் வசூல் பக்கத்தில் வரமாட்டார். From the "left" month the student is no longer listed.</p>
         <div class="row"><button class="btn ghost sm" data-act="stu" data-id="${s.id}">📄 அறிக்கை / Report</button><button class="linkbtn" data-act="delstu" data-id="${s.id}">மாணவரை நீக்கு / Delete student</button></div></div></details>`).join('') || '<p class="mute">இன்னும் மாணவர் இல்லை / No students yet.</p>'}
     </div>`;
-    h += clsH;
   } else h += `<div class="card first"><p>👆 முதலில் ஒரு வகுப்பு சேர்க்கவும் (Tuition / Sports / Arts). <span class="mute">First add a class.</span></p></div>` + clsH;
   h += instH;
   const inApp = /(^|; )fees_app=1/.test(document.cookie);
