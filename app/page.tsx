@@ -32,6 +32,20 @@ export default async function Home() {
           <Link className="btn ghost" href="/signup">புதிய நிறுவனம் பதிவு (Register)</Link>
         </div>
       </div>
+      <div className="card" style={{ textAlign: "center" }}>
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>▶ எப்படி வேலை செய்கிறது · See how it works</h2>
+        <video
+          src="/demo.mp4"
+          poster="/demo-poster.jpg"
+          controls
+          playsInline
+          preload="none"
+          width={720}
+          height={1558}
+          style={{ display: "block", margin: "0 auto", width: "100%", maxWidth: 300, height: "auto", aspectRatio: "720 / 1558", objectFit: "contain", borderRadius: 12, background: "#000" }}
+        />
+        <p className="mute" style={{ margin: "8px 0 0", fontSize: 13 }}>1 நிமிட வீடியோ · 1-minute demo (English)</p>
+      </div>
       <p className="mute" style={{ textAlign: "center" }}>
         🎁 முதல் 30 நாள் இலவசம் · First 30 days free{!app && " · பிறகு வருடத்திற்கு ₹200 / then ₹200 per year · GPay / UPI"}
       </p>
