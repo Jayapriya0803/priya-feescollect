@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="கட்டண கணக்கு">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/apple-icon">
-<link rel="icon" href="/icon">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <title>கட்டண கணக்கு — Fees Details</title>
 <style>
 :root{--okbg:#e7f6ee;--warnbg:#fdecea;--part:#d97706;--shadow:0 1px 2px rgba(20,20,40,.05),0 2px 8px rgba(20,20,40,.04);--bg:#f6f6f9;--card:#fff;--ink:#1d1f2b;--mute:#666a7a;--line:#dcdde6;--accent:#4338ca;--accent-ink:#fff;--warn:#b42318;--ok:#067647;--hl:#fff4d6;--soft:#eceafd}
@@ -20,6 +20,8 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans Tamil",sans-serif}
 header{background:linear-gradient(135deg,var(--accent),#6d28d9);color:var(--accent-ink);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:5}
 .hbar{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:1000px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.logo{width:30px;height:30px;border-radius:8px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 header h1{margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{font-size:12px;opacity:.9;white-space:nowrap}
 .hright{display:flex;align-items:center;gap:10px;flex:none}
@@ -145,7 +147,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);borde
 </head>
 <body>
 <header>
-  <div class="hbar"><h1 id="title"></h1><div class="hright"><span id="status" class="status"></span>
+  <div class="hbar"><div class="brand"><img class="logo" src="/icon-192.png" alt="" width="30" height="30"><h1 id="title"></h1></div><div class="hright"><span id="status" class="status"></span>
     <select id="lang" class="langsel" title="Language / மொழி" aria-label="Language"><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option></select>
     <form action="/api/auth/logout" method="post" style="margin:0"><button class="outbtn" title="Logout">⎋ Logout</button></form></div></div>
   <nav>
